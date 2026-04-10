@@ -66,51 +66,28 @@ export default async function HomePage() {
   leaderboard.sort((a, b) => b.compTotal - a.compTotal);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-green-700 text-white px-4 py-6 text-center">
-        <h1 className="text-2xl font-bold">{course?.name || "Golf Comp"}</h1>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-8">
-        {/* Pairings */}
-        <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Pairings</h2>
-          {rounds.map((round) => {
-            const roundPairings = pairings.filter((p) => p.round_id === round.id);
-            if (roundPairings.length === 0) return null;
-            return (
-              <div key={round.id} className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">{round.name}</h3>
-                <div className="space-y-2">
-                  {roundPairings.map((pairing) => {
-                    const playerIds = pairingPlayers
-                      .filter((pp) => pp.pairing_id === pairing.id)
-                      .map((pp) => pp.player_id);
-                    return (
-                      <div key={pairing.id} className="bg-white p-3 rounded-lg shadow-sm">
-                        <div className="text-sm text-gray-500">
-                          Group {pairing.group_number}
-                          {pairing.tee_time && <span className="ml-2">{pairing.tee_time}</span>}
-                        </div>
-                        <div className="font-medium text-gray-900">
-                          {playerIds.map((id) => playerName(id)).join(", ")}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </section>
+    <div className="min-h-screen bg-gradient-to-b from-emerald-800 via-emerald-700 to-emerald-600">
+      <main className="max-w-4xl mx-auto px-4 py-10 space-y-10">
+        {/* Header */}
+        <div className="text-center pt-2 pb-2 space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-white/55">
+            Annual Invitational
+          </p>
+          <h1 className="text-3xl font-extrabold text-white">
+            {course?.name || "Golf Comp"}
+          </h1>
+          <p className="text-sm text-white/55">{course?.name || ""}</p>
+        </div>
 
         {/* Leaderboard */}
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Leaderboard</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm bg-white rounded-lg shadow-sm">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-white/70 mb-3">
+            Leaderboard
+          </h2>
+          <div className="overflow-x-auto rounded-xl bg-white/[0.12] border border-white/[0.15]">
+            <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-600 border-b">
+                <tr className="text-left text-white/40">
                   <th className="py-3 px-3">#</th>
                   <th className="py-3 px-3">Player</th>
                   {rounds.map((r) => (
@@ -120,7 +97,7 @@ export default async function HomePage() {
                   ))}
                   <th className="py-3 px-3 text-center font-bold">Total</th>
                 </tr>
-                <tr className="text-xs text-gray-400 border-b">
+                <tr className="text-xs text-white/40">
                   <th></th>
                   <th></th>
                   {rounds.map((r) => (
@@ -134,27 +111,71 @@ export default async function HomePage() {
                 </tr>
               </thead>
               <tbody>
-                {leaderboard.map((entry, i) => (
-                  <tr key={entry.player.id} className="border-b last:border-0">
-                    <td className="py-2 px-3 text-gray-500">{i + 1}</td>
-                    <td className="py-2 px-3 font-medium text-gray-900 whitespace-nowrap">
-                      {entry.player.name}
-                    </td>
-                    {entry.roundData.map((rd) => (
-                      <Fragment key={rd.round.id}>
-                        <td className="py-2 px-2 text-center text-gray-600">{rd.f9 || "–"}</td>
-                        <td className="py-2 px-2 text-center text-gray-600">{rd.b9 || "–"}</td>
-                        <td className="py-2 px-2 text-center font-medium text-gray-900">{rd.total || "–"}</td>
-                      </Fragment>
-                    ))}
-                    <td className="py-2 px-3 text-center font-bold text-green-700">
-                      {entry.compTotal || "–"}
-                    </td>
-                  </tr>
-                ))}
+                {leaderboard.map((entry, i) => {
+                  const isFirst = i === 0;
+                  return (
+                    <tr
+                      key={entry.player.id}
+                      className={`border-t border-white/[0.08] ${isFirst ? "bg-white/[0.08] rounded-md" : ""}`}
+                    >
+                      <td className={`py-2 px-3 ${isFirst ? "text-amber-400 font-extrabold" : "text-white/45"}`}>
+                        {i + 1}
+                      </td>
+                      <td className="py-2 px-3 text-white/85 whitespace-nowrap">
+                        {entry.player.name}
+                      </td>
+                      {entry.roundData.map((rd) => (
+                        <Fragment key={rd.round.id}>
+                          <td className="py-2 px-2 text-center text-white/50">{rd.f9 || "–"}</td>
+                          <td className="py-2 px-2 text-center text-white/50">{rd.b9 || "–"}</td>
+                          <td className="py-2 px-2 text-center text-white/85 font-bold">{rd.total || "–"}</td>
+                        </Fragment>
+                      ))}
+                      <td className={`py-2 px-3 text-center font-extrabold ${isFirst ? "text-white" : "text-white/85"}`}>
+                        {entry.compTotal || "–"}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+        </section>
+
+        {/* Pairings */}
+        <section className="space-y-6">
+          {rounds.map((round) => {
+            const roundPairings = pairings.filter((p) => p.round_id === round.id);
+            if (roundPairings.length === 0) return null;
+            return (
+              <div key={round.id}>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white/70 mb-3">
+                  {round.name}
+                </h2>
+                <div className="space-y-2">
+                  {roundPairings.map((pairing) => {
+                    const playerIds = pairingPlayers
+                      .filter((pp) => pp.pairing_id === pairing.id)
+                      .map((pp) => pp.player_id);
+                    return (
+                      <div
+                        key={pairing.id}
+                        className="bg-white/[0.12] border border-white/[0.15] rounded-xl px-4 py-3"
+                      >
+                        <div className="text-xs text-white/40 mb-1">
+                          Group {pairing.group_number}
+                          {pairing.tee_time && <span className="ml-2">{pairing.tee_time}</span>}
+                        </div>
+                        <div className="text-white/85 font-medium">
+                          {playerIds.map((id) => playerName(id)).join(", ")}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </section>
       </main>
     </div>
