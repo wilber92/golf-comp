@@ -1,64 +1,161 @@
-import Image from "next/image";
+import { Fragment } from "react";
+import { getSupabase } from "@/lib/supabase-server";
+import { front9, back9, roundTotal } from "@/lib/scoring";
+import type { Round, Player, Score } from "@/lib/types";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+type PairingRow = {
+  id: string;
+  round_id: string;
+  group_number: number;
+  tee_time: string | null;
+};
+
+type PairingPlayerRow = {
+  pairing_id: string;
+  player_id: string;
+};
+
+async function getData() {
+  const supabase = getSupabase();
+
+  const [
+    { data: course },
+    { data: players },
+    { data: rounds },
+    { data: pairings },
+    { data: pairingPlayers },
+    { data: scores },
+  ] = await Promise.all([
+    supabase.from("course").select("*").single(),
+    supabase.from("players").select("*").order("name"),
+    supabase.from("rounds").select("*").order("order"),
+    supabase.from("pairings").select("*").order("group_number"),
+    supabase.from("pairing_players").select("*"),
+    supabase.from("scores").select("*").order("hole_number"),
+  ]);
+
+  return {
+    course,
+    players: (players || []) as Player[],
+    rounds: (rounds || []) as Round[],
+    pairings: (pairings || []) as PairingRow[],
+    pairingPlayers: (pairingPlayers || []) as PairingPlayerRow[],
+    scores: (scores || []) as Score[],
+  };
+}
+
+export default async function HomePage() {
+  const { course, players, rounds, pairings, pairingPlayers, scores } = await getData();
+
+  function playerName(id: string) {
+    return players.find((p) => p.id === id)?.name ?? "Unknown";
+  }
+
+  const leaderboard = players.map((player) => {
+    const playerScores = scores.filter((s) => s.player_id === player.id);
+    const roundData = rounds.map((round) => {
+      const rs = playerScores.filter((s) => s.round_id === round.id);
+      return { round, f9: front9(rs), b9: back9(rs), total: roundTotal(rs) };
+    });
+    const compTotal = roundData.reduce((sum, r) => sum + r.total, 0);
+    return { player, roundData, compTotal };
+  });
+
+  leaderboard.sort((a, b) => b.compTotal - a.compTotal);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-green-700 text-white px-4 py-6 text-center">
+        <h1 className="text-2xl font-bold">{course?.name || "Golf Comp"}</h1>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-6 space-y-8">
+        {/* Pairings */}
+        <section>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Pairings</h2>
+          {rounds.map((round) => {
+            const roundPairings = pairings.filter((p) => p.round_id === round.id);
+            if (roundPairings.length === 0) return null;
+            return (
+              <div key={round.id} className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">{round.name}</h3>
+                <div className="space-y-2">
+                  {roundPairings.map((pairing) => {
+                    const playerIds = pairingPlayers
+                      .filter((pp) => pp.pairing_id === pairing.id)
+                      .map((pp) => pp.player_id);
+                    return (
+                      <div key={pairing.id} className="bg-white p-3 rounded-lg shadow-sm">
+                        <div className="text-sm text-gray-500">
+                          Group {pairing.group_number}
+                          {pairing.tee_time && <span className="ml-2">{pairing.tee_time}</span>}
+                        </div>
+                        <div className="font-medium text-gray-900">
+                          {playerIds.map((id) => playerName(id)).join(", ")}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        {/* Leaderboard */}
+        <section>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Leaderboard</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm bg-white rounded-lg shadow-sm">
+              <thead>
+                <tr className="text-left text-gray-600 border-b">
+                  <th className="py-3 px-3">#</th>
+                  <th className="py-3 px-3">Player</th>
+                  {rounds.map((r) => (
+                    <th key={r.id} className="py-3 px-2 text-center" colSpan={3}>
+                      {r.name}
+                    </th>
+                  ))}
+                  <th className="py-3 px-3 text-center font-bold">Total</th>
+                </tr>
+                <tr className="text-xs text-gray-400 border-b">
+                  <th></th>
+                  <th></th>
+                  {rounds.map((r) => (
+                    <Fragment key={r.id}>
+                      <th className="py-1 px-2 text-center">F9</th>
+                      <th className="py-1 px-2 text-center">B9</th>
+                      <th className="py-1 px-2 text-center">Tot</th>
+                    </Fragment>
+                  ))}
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {leaderboard.map((entry, i) => (
+                  <tr key={entry.player.id} className="border-b last:border-0">
+                    <td className="py-2 px-3 text-gray-500">{i + 1}</td>
+                    <td className="py-2 px-3 font-medium text-gray-900 whitespace-nowrap">
+                      {entry.player.name}
+                    </td>
+                    {entry.roundData.map((rd) => (
+                      <Fragment key={rd.round.id}>
+                        <td className="py-2 px-2 text-center text-gray-600">{rd.f9 || "–"}</td>
+                        <td className="py-2 px-2 text-center text-gray-600">{rd.b9 || "–"}</td>
+                        <td className="py-2 px-2 text-center font-medium text-gray-900">{rd.total || "–"}</td>
+                      </Fragment>
+                    ))}
+                    <td className="py-2 px-3 text-center font-bold text-green-700">
+                      {entry.compTotal || "–"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </main>
     </div>
   );
