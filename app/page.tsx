@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import Link from "next/link";
 import { getSupabase } from "@/lib/supabase-server";
 import { front9, back9, roundTotal } from "@/lib/scoring";
 import type { Round, Player, Score } from "@/lib/types";
@@ -177,6 +178,13 @@ export default async function HomePage() {
             );
           })}
         </section>
+
+        {/* Admin link */}
+        <footer className="text-center pb-6">
+          <Link href="/admin" className="text-xs text-white/30 hover:text-white/60 transition-colors">
+            Admin
+          </Link>
+        </footer>
       </main>
     </div>
   );
