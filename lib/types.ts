@@ -1,0 +1,47 @@
+export type Course = {
+  id: string;
+  name: string;
+};
+
+export type Hole = {
+  id: string;
+  course_id: string;
+  hole_number: number;
+  par: number;
+  stroke_index: number;
+  yardage: number | null;
+};
+
+export type Player = {
+  id: string;
+  name: string;
+  handicap: number;
+};
+
+export type Round = {
+  id: string;
+  name: string;
+  format: string;
+  order: number;
+};
+
+export type Pairing = {
+  id: string;
+  round_id: string;
+  group_number: number;
+  tee_time: string | null;
+};
+
+export type PairingPlayer = {
+  id: string;
+  pairing_id: string;
+  player_id: string;
+};
+
+export type Score = {
+  id: string;
+  round_id: string;
+  player_id: string;
+  hole_number: number;
+  stableford_points: number;
+};
