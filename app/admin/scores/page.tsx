@@ -51,6 +51,7 @@ function PlayerRow({
           value={ps.f9}
           onChange={(e) => onUpdate(player.id, "f9", e.target.value)}
           onFocus={(e) => e.target.select()}
+          onBlur={() => onSave(player.id)}
           className="w-14 px-2 py-1.5 text-center border border-gray-300 rounded text-gray-900 text-sm font-bold focus:outline-none focus:border-emerald-500"
         />
         {hasBack9 && (
@@ -63,21 +64,18 @@ function PlayerRow({
               value={ps.b9}
               onChange={(e) => onUpdate(player.id, "b9", e.target.value)}
               onFocus={(e) => e.target.select()}
+              onBlur={() => onSave(player.id)}
               className="w-14 px-2 py-1.5 text-center border border-gray-300 rounded text-gray-900 text-sm font-bold focus:outline-none focus:border-emerald-500"
             />
           </>
         )}
-        <button
-          onClick={() => onSave(player.id)}
-          disabled={isSaving}
-          className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors min-w-[52px] ${
-            isSaved
-              ? "bg-green-50 text-green-700 border border-green-200"
-              : "bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800"
-          } disabled:opacity-50`}
-        >
-          {isSaving ? "..." : isSaved ? "Saved" : "Save"}
-        </button>
+        <span className="w-5 text-center">
+          {isSaving ? (
+            <span className="text-gray-300 text-sm">…</span>
+          ) : isSaved ? (
+            <span className="text-green-500 text-base">✓</span>
+          ) : null}
+        </span>
       </div>
     </div>
   );
