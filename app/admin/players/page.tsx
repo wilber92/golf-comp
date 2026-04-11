@@ -10,10 +10,11 @@ export default function PlayersPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
   const [handicap, setHandicap] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editHandicap, setEditHandicap] = useState("");
-  const [editDrawNumber, setEditDrawNumber] = useState<string>("");
+  // Local handicap values while typing (saves on blur)
+  const [localHC, setLocalHC] = useState<Record<string, string>>({});
+  // Inline name editing
+  const [editNameId, setEditNameId] = useState<string | null>(null);
+  const [editNameVal, setEditNameVal] = useState("");
   const [otherCompetitions, setOtherCompetitions] = useState<Competition[]>([]);
   const [copyFromId, setCopyFromId] = useState("");
   const [copying, setCopying] = useState(false);
@@ -22,7 +23,12 @@ export default function PlayersPage() {
     if (!compId) return;
     const res = await fetch(`/api/admin/players?competition_id=${compId}`);
     const data = await res.json();
-    if (Array.isArray(data)) setPlayers(data);
+    if (Array.isArray(data)) {
+      setPlayers(data);
+      const hcMap: Record<string, string> = {};
+      data.forEach((p: Player) => { hcMap[p.id] = p.handicap.toString(); });
+      setLocalHC(hcMap);
+    }
   }
 
   useEffect(() => {
@@ -30,32 +36,36 @@ export default function PlayersPage() {
     setOtherCompetitions(competitions.filter((c: Competition) => c.id !== compId));
   }, [compId, competitions]);
 
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    if (!compId) return;
-    await fetch("/api/admin/players", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ competition_id: compId, name: name.trim(), handicap: parseFloat(handicap) || 0 }),
-    });
-    setName("");
-    setHandicap("");
-    loadPlayers();
-  }
-
-  async function handleUpdate(id: string) {
+  async function patchPlayer(player: Player, changes: Partial<Player>) {
+    const updated = { ...player, ...changes };
+    // Optimistic update
+    setPlayers((prev) => prev.map((p) => (p.id === player.id ? updated : p)));
     await fetch("/api/admin/players", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        id,
-        name: editName.trim(),
-        handicap: parseFloat(editHandicap) || 0,
-        draw_number: editDrawNumber ? parseInt(editDrawNumber) : null,
+        id: player.id,
+        name: updated.name,
+        handicap: updated.handicap,
+        draw_number: updated.draw_number ?? null,
       }),
     });
-    setEditingId(null);
+  }
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !compId) return;
+    await fetch("/api/admin/players", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        competition_id: compId,
+        name: name.trim(),
+        handicap: parseFloat(handicap) || 0,
+      }),
+    });
+    setName("");
+    setHandicap("");
     loadPlayers();
   }
 
@@ -80,13 +90,6 @@ export default function PlayersPage() {
     setCopying(false);
     setCopyFromId("");
     loadPlayers();
-  }
-
-  function startEdit(player: Player) {
-    setEditingId(player.id);
-    setEditName(player.name);
-    setEditHandicap(player.handicap.toString());
-    setEditDrawNumber(player.draw_number != null ? player.draw_number.toString() : "");
   }
 
   return (
@@ -147,80 +150,94 @@ export default function PlayersPage() {
         </div>
       )}
 
-      <ul className="space-y-3">
+      {/* Column headers */}
+      {players.length > 0 && (
+        <div className="flex items-center gap-2 px-3 mb-1 text-xs font-medium text-gray-400 uppercase tracking-wide">
+          <span className="w-14 text-center">Draw</span>
+          <span className="flex-1 min-w-0">Name</span>
+          <span className="w-20 text-center">HC</span>
+          <span className="w-16" />
+        </div>
+      )}
+
+      <ul className="space-y-2">
         {players.map((player) => (
-          <li key={player.id} className="bg-white p-4 rounded-lg shadow-sm">
-            {editingId === player.id ? (
-              /* Edit mode — stacked inputs */
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  placeholder="Name"
-                  className="w-full px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
-                />
-                <div className="flex gap-2">
+          <li key={player.id} className="bg-white rounded-lg shadow-sm">
+            <div className="flex items-center gap-2 p-2">
+              {/* Draw number — saves on change */}
+              <select
+                value={player.draw_number ?? ""}
+                onChange={(e) =>
+                  patchPlayer(player, {
+                    draw_number: e.target.value ? parseInt(e.target.value) : null,
+                  })
+                }
+                className="w-14 px-1 py-2 border border-gray-300 rounded-lg text-gray-900 text-sm font-bold text-center bg-emerald-50 border-emerald-200"
+                title="Draw number"
+              >
+                <option value="">–</option>
+                {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+
+              {/* Name — tap to edit inline */}
+              <div className="flex-1 min-w-0">
+                {editNameId === player.id ? (
                   <input
-                    type="number"
-                    value={editHandicap}
-                    onChange={(e) => setEditHandicap(e.target.value)}
-                    placeholder="Handicap"
-                    className="flex-1 px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
-                    step="0.1"
+                    type="text"
+                    value={editNameVal}
+                    autoFocus
+                    onChange={(e) => setEditNameVal(e.target.value)}
+                    onBlur={() => {
+                      if (editNameVal.trim()) patchPlayer(player, { name: editNameVal.trim() });
+                      setEditNameId(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                      if (e.key === "Escape") setEditNameId(null);
+                    }}
+                    className="w-full px-2 py-1 border border-blue-400 rounded-lg text-gray-900 font-medium"
                   />
-                  <select
-                    value={editDrawNumber}
-                    onChange={(e) => setEditDrawNumber(e.target.value)}
-                    className="flex-1 px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
-                  >
-                    <option value="">No draw</option>
-                    {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 pt-1">
+                ) : (
                   <button
-                    onClick={() => handleUpdate(player.id)}
-                    className="flex-1 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 active:bg-green-800"
+                    onClick={() => {
+                      setEditNameId(player.id);
+                      setEditNameVal(player.name);
+                    }}
+                    className="font-medium text-gray-900 truncate text-left w-full hover:text-blue-600 px-1"
+                    title="Tap to edit name"
                   >
-                    Save
+                    {player.name}
                   </button>
-                  <button
-                    onClick={() => setEditingId(null)}
-                    className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200"
-                  >
-                    Cancel
-                  </button>
-                </div>
+                )}
               </div>
-            ) : (
-              /* Display mode */
-              <div className="flex items-center gap-3">
-                <span className="w-9 h-9 flex items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700 shrink-0">
-                  {player.draw_number ?? "–"}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-gray-900 truncate">{player.name}</div>
-                  <div className="text-sm text-gray-500">HC {player.handicap}</div>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <button
-                    onClick={() => startEdit(player)}
-                    className="px-3 py-2 text-sm bg-blue-50 text-blue-600 rounded-lg border border-blue-200 font-medium active:bg-blue-100"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(player.id)}
-                    className="px-3 py-2 text-sm bg-red-50 text-red-600 rounded-lg border border-red-200 font-medium active:bg-red-100"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            )}
+
+              {/* Handicap — saves on blur */}
+              <input
+                type="number"
+                value={localHC[player.id] ?? player.handicap}
+                onChange={(e) =>
+                  setLocalHC((prev) => ({ ...prev, [player.id]: e.target.value }))
+                }
+                onBlur={(e) => {
+                  const val = parseFloat(e.target.value);
+                  if (!isNaN(val)) patchPlayer(player, { handicap: val });
+                  else setLocalHC((prev) => ({ ...prev, [player.id]: player.handicap.toString() }));
+                }}
+                step="0.1"
+                className="w-20 px-2 py-2 border border-gray-300 rounded-lg text-gray-900 text-sm text-center"
+                title="Handicap"
+              />
+
+              {/* Remove */}
+              <button
+                onClick={() => handleDelete(player.id)}
+                className="w-16 py-2 text-sm bg-red-50 text-red-600 rounded-lg border border-red-200 font-medium active:bg-red-100 shrink-0"
+              >
+                Remove
+              </button>
+            </div>
           </li>
         ))}
       </ul>
