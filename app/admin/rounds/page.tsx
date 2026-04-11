@@ -153,33 +153,34 @@ export default function RoundsPage() {
   }
 
   async function moveRound(round: Round, direction: "up" | "down") {
+    // Sort by current order, then normalise to sequential indices so we
+    // never rely on existing order values being unique.
     const sorted = [...rounds].sort((a, b) => a.order - b.order);
     const idx = sorted.findIndex((r) => r.id === round.id);
     const swapIdx = direction === "up" ? idx - 1 : idx + 1;
     if (swapIdx < 0 || swapIdx >= sorted.length) return;
-    const other = sorted[swapIdx];
-    const newOrder = other.order;
-    const otherOrder = round.order;
-    // Optimistic update
-    setRounds((prev) =>
-      prev.map((r) => {
-        if (r.id === round.id) return { ...r, order: newOrder };
-        if (r.id === other.id) return { ...r, order: otherOrder };
-        return r;
-      })
+
+    // Swap the two entries in the array
+    const reordered = [...sorted];
+    [reordered[idx], reordered[swapIdx]] = [reordered[swapIdx], reordered[idx]];
+
+    // Assign clean sequential order values (0, 1, 2, …)
+    const withNewOrders = reordered.map((r, i) => ({ ...r, order: i }));
+
+    // Optimistic update — replace the whole rounds list
+    setRounds(withNewOrders);
+
+    // Persist only the two rounds that moved
+    const changed = withNewOrders.filter((r) => r.id === round.id || r.id === sorted[swapIdx].id);
+    await Promise.all(
+      changed.map((r) =>
+        fetch("/api/admin/rounds", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: r.id, name: r.name, format: r.format, order: r.order, hole_start: r.hole_start, hole_end: r.hole_end, course_id: r.course_id ?? null }),
+        })
+      )
     );
-    await Promise.all([
-      fetch("/api/admin/rounds", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: round.id, name: round.name, format: round.format, order: newOrder, hole_start: round.hole_start, hole_end: round.hole_end, course_id: round.course_id ?? null }),
-      }),
-      fetch("/api/admin/rounds", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: other.id, name: other.name, format: other.format, order: otherOrder, hole_start: other.hole_start, hole_end: other.hole_end, course_id: other.course_id ?? null }),
-      }),
-    ]);
   }
 
   async function handleGeneratePairings() {
