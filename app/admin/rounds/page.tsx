@@ -341,6 +341,27 @@ export default function RoundsPage() {
             </div>
             <div className="p-4 flex flex-col gap-3">
               <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Round Name</label>
+                <select
+                  value={selectedRound.name}
+                  onChange={(e) => patchRound(selectedRound, { name: e.target.value })}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-gray-900 text-sm"
+                >
+                  {SCHEDULE.map((session) => {
+                    const takenByOther = rounds.some(
+                      (r) =>
+                        r.id !== selectedRound.id &&
+                        r.name.toLowerCase().trim() === session.name.toLowerCase().trim()
+                    );
+                    return (
+                      <option key={session.name} value={session.name} disabled={takenByOther}>
+                        {session.name}{takenByOther ? " ✓" : ""}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div>
                 <label className="block text-xs font-medium text-gray-500 mb-1.5">Venue / Course</label>
                 <select
                   value={selectedRound.course_id ?? ""}
