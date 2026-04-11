@@ -366,9 +366,19 @@ export default async function HomePage() {
               if (roundPairings.length === 0) return null;
               return (
                 <div key={round.id}>
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-white/70 mb-3">
-                    {round.name}
-                  </h2>
+                  <div className="flex items-baseline gap-2 mb-3">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-white/70">
+                      {round.name}
+                    </h2>
+                    {(() => {
+                      const course = courses.find((c) => c.id === round.course_id);
+                      const holes = holeRangeLabel(round);
+                      const parts = [course?.name, holes].filter(Boolean);
+                      return parts.length > 0 ? (
+                        <span className="text-sm text-white/45">{parts.join(" · ")}</span>
+                      ) : null;
+                    })()}
+                  </div>
                   <div className="space-y-2">
                     {roundPairings.map((pairing) => {
                       const pids = pairingPlayers
