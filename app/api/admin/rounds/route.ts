@@ -17,10 +17,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabase();
-  const { competition_id, name, format, order, hole_start, hole_end, course_id } = await request.json();
+  const { competition_id, name, format, order, hole_start, hole_end, course_id, tee_time } = await request.json();
   const { data, error } = await supabase
     .from("rounds")
-    .insert({ competition_id, name, format, order, hole_start: hole_start ?? 1, hole_end: hole_end ?? 18, course_id: course_id ?? null })
+    .insert({ competition_id, name, format, order, hole_start: hole_start ?? 1, hole_end: hole_end ?? 18, course_id: course_id ?? null, tee_time: tee_time ?? null })
     .select()
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -29,10 +29,10 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   const supabase = getSupabase();
-  const { id, name, format, order, hole_start, hole_end, course_id } = await request.json();
+  const { id, name, format, order, hole_start, hole_end, course_id, tee_time } = await request.json();
   const { data, error } = await supabase
     .from("rounds")
-    .update({ name, format, order, hole_start, hole_end, course_id: course_id ?? null })
+    .update({ name, format, order, hole_start, hole_end, course_id: course_id ?? null, tee_time: tee_time ?? null })
     .eq("id", id)
     .select()
     .single();

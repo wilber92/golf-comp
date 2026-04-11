@@ -317,6 +317,7 @@ export default async function HomePage() {
                     <div className="flex items-baseline gap-3 mb-3">
                       <h3 className="text-base font-bold text-white">{session.name}</h3>
                       <span className="text-sm text-white/50">
+                        {matchedRound?.tee_time && `${matchedRound.tee_time} · `}
                         {venueDisplay}
                         {holesDisplay && ` · ${holesDisplay}`}
                         {hasSlope ? ` · Slope ${slope}` : " · slope TBC"}
@@ -421,7 +422,7 @@ export default async function HomePage() {
                     {(() => {
                       const course = courses.find((c) => c.id === round.course_id);
                       const holes = holeRangeLabel(round);
-                      const parts = [course?.name, holes].filter(Boolean);
+                      const parts = [round.tee_time, course?.name, holes].filter(Boolean);
                       return parts.length > 0 ? (
                         <span className="text-sm text-white/45">{parts.join(" · ")}</span>
                       ) : null;

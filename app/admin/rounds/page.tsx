@@ -146,6 +146,7 @@ export default function RoundsPage() {
         hole_start: updated.hole_start,
         hole_end: updated.hole_end,
         course_id: updated.course_id ?? null,
+        tee_time: updated.tee_time ?? null,
       }),
     });
     setRoundSaved(true);
@@ -177,7 +178,7 @@ export default function RoundsPage() {
         fetch("/api/admin/rounds", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: r.id, name: r.name, format: r.format, order: r.order, hole_start: r.hole_start, hole_end: r.hole_end, course_id: r.course_id ?? null }),
+          body: JSON.stringify({ id: r.id, name: r.name, format: r.format, order: r.order, hole_start: r.hole_start, hole_end: r.hole_end, course_id: r.course_id ?? null, tee_time: r.tee_time ?? null }),
         })
       )
     );
@@ -463,6 +464,15 @@ export default function RoundsPage() {
                     );
                   })}
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">First Tee Time</label>
+                <input
+                  type="time"
+                  value={selectedRound.tee_time ?? ""}
+                  onChange={(e) => patchRound(selectedRound, { tee_time: e.target.value || null })}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-gray-900 text-sm"
+                />
               </div>
             </div>
           </div>
