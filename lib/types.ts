@@ -10,6 +10,8 @@ export type Course = {
   id: string;
   competition_id: string;
   name: string;
+  slope_rating: number | null;
+  course_rating: number | null;
 };
 
 export type Hole = {

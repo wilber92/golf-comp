@@ -91,38 +91,46 @@ export default function PlayersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Players ({players.length}/{playerLimit})</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">
+        Players ({players.length}/{playerLimit})
+      </h1>
 
-      <form onSubmit={handleAdd} className="flex gap-2 mb-6">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Player name"
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-        />
-        <input
-          type="number"
-          value={handicap}
-          onChange={(e) => setHandicap(e.target.value)}
-          placeholder="Handicap"
-          className="w-24 px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
-          step="0.1"
-        />
-        <button
-          type="submit"
-          className="px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700"
-        >
-          Add
-        </button>
+      {/* Add player form */}
+      <form onSubmit={handleAdd} className="mb-6">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Player name"
+            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-900"
+          />
+          <div className="flex gap-2">
+            <input
+              type="number"
+              value={handicap}
+              onChange={(e) => setHandicap(e.target.value)}
+              placeholder="Handicap"
+              className="flex-1 sm:w-28 sm:flex-none px-4 py-3 border border-gray-300 rounded-lg text-gray-900"
+              step="0.1"
+            />
+            <button
+              type="submit"
+              className="px-5 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 active:bg-green-800"
+            >
+              Add
+            </button>
+          </div>
+        </div>
       </form>
 
+      {/* Copy players */}
       {otherCompetitions.length > 0 && (
-        <div className="flex gap-2 mb-6 items-center">
+        <div className="flex flex-col sm:flex-row gap-2 mb-6">
           <select
             value={copyFromId}
             onChange={(e) => setCopyFromId(e.target.value)}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+            className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-900"
           >
             <option value="">Copy players from...</option>
             {otherCompetitions.map((c) => (
@@ -132,68 +140,86 @@ export default function PlayersPage() {
           <button
             onClick={handleCopyPlayers}
             disabled={!copyFromId || copying}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="w-full sm:w-auto px-5 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50"
           >
             {copying ? "Copying..." : "Copy"}
           </button>
         </div>
       )}
 
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {players.map((player) => (
-          <li key={player.id} className="flex items-center gap-3 bg-white p-3 rounded-lg shadow-sm">
+          <li key={player.id} className="bg-white p-4 rounded-lg shadow-sm">
             {editingId === player.id ? (
-              <>
+              /* Edit mode — stacked inputs */
+              <div className="space-y-2">
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="flex-1 px-3 py-1 border border-gray-300 rounded text-gray-900"
+                  placeholder="Name"
+                  className="w-full px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
                 />
-                <input
-                  type="number"
-                  value={editHandicap}
-                  onChange={(e) => setEditHandicap(e.target.value)}
-                  className="w-20 px-3 py-1 border border-gray-300 rounded text-gray-900"
-                  step="0.1"
-                />
-                <select
-                  value={editDrawNumber}
-                  onChange={(e) => setEditDrawNumber(e.target.value)}
-                  className="w-24 px-3 py-1 border border-gray-300 rounded text-gray-900"
-                >
-                  <option value="">No draw</option>
-                  {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-                <button
-                  onClick={() => handleUpdate(player.id)}
-                  className="text-sm text-green-600 font-medium"
-                >
-                  Save
-                </button>
-                <button
-                  onClick={() => setEditingId(null)}
-                  className="text-sm text-gray-500"
-                >
-                  Cancel
-                </button>
-              </>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    value={editHandicap}
+                    onChange={(e) => setEditHandicap(e.target.value)}
+                    placeholder="Handicap"
+                    className="flex-1 px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
+                    step="0.1"
+                  />
+                  <select
+                    value={editDrawNumber}
+                    onChange={(e) => setEditDrawNumber(e.target.value)}
+                    className="flex-1 px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
+                  >
+                    <option value="">No draw</option>
+                    {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={n}>{n}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    onClick={() => handleUpdate(player.id)}
+                    className="flex-1 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 active:bg-green-800"
+                  >
+                    Save
+                  </button>
+                  <button
+                    onClick={() => setEditingId(null)}
+                    className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
             ) : (
-              <>
-                <span className="w-8 text-center text-sm font-bold text-gray-700">
+              /* Display mode */
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 flex items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-700 shrink-0">
                   {player.draw_number ?? "–"}
                 </span>
-                <span className="flex-1 text-gray-900 font-medium">{player.name}</span>
-                <span className="text-sm text-gray-500">HC {player.handicap}</span>
-                <button onClick={() => startEdit(player)} className="text-sm text-blue-600">
-                  Edit
-                </button>
-                <button onClick={() => handleDelete(player.id)} className="text-sm text-red-600">
-                  Remove
-                </button>
-              </>
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-gray-900 truncate">{player.name}</div>
+                  <div className="text-sm text-gray-500">HC {player.handicap}</div>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    onClick={() => startEdit(player)}
+                    className="px-3 py-2 text-sm bg-blue-50 text-blue-600 rounded-lg border border-blue-200 font-medium active:bg-blue-100"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(player.id)}
+                    className="px-3 py-2 text-sm bg-red-50 text-red-600 rounded-lg border border-red-200 font-medium active:bg-red-100"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
             )}
           </li>
         ))}
