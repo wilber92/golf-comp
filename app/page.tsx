@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase-server";
 import { front9, back9, roundTotal } from "@/lib/scoring";
-import type { Round, Player, Score } from "@/lib/types";
+import type { Round, Player, Score, Competition } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,34 +21,85 @@ type PairingPlayerRow = {
 async function getData() {
   const supabase = getSupabase();
 
+  // Find the active competition
+  const { data: competition } = await supabase
+    .from("competitions")
+    .select("*")
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (!competition) {
+    return { competition: null, course: null, players: [], rounds: [], pairings: [], pairingPlayers: [], scores: [] };
+  }
+
+  const { data: course } = await supabase
+    .from("course")
+    .select("*")
+    .eq("competition_id", competition.id)
+    .maybeSingle();
+
   const [
-    { data: course },
     { data: players },
     { data: rounds },
-    { data: pairings },
-    { data: pairingPlayers },
     { data: scores },
   ] = await Promise.all([
-    supabase.from("course").select("*").single(),
-    supabase.from("players").select("*").order("name"),
-    supabase.from("rounds").select("*").order("order"),
-    supabase.from("pairings").select("*").order("group_number"),
-    supabase.from("pairing_players").select("*"),
+    supabase.from("players").select("*").eq("competition_id", competition.id).order("name"),
+    supabase.from("rounds").select("*").eq("competition_id", competition.id).order("order"),
     supabase.from("scores").select("*").order("hole_number"),
   ]);
 
+  // Filter scores to only include players/rounds from this competition
+  const playerIds = (players || []).map((p: Player) => p.id);
+  const roundIds = (rounds || []).map((r: Round) => r.id);
+  const filteredScores = (scores || []).filter(
+    (s: Score) => playerIds.includes(s.player_id) && roundIds.includes(s.round_id)
+  );
+
+  // Get pairings for these rounds
+  let allPairings: PairingRow[] = [];
+  let allPairingPlayers: PairingPlayerRow[] = [];
+  if (roundIds.length > 0) {
+    const { data: pairings } = await supabase
+      .from("pairings")
+      .select("*")
+      .in("round_id", roundIds)
+      .order("group_number");
+    allPairings = (pairings || []) as PairingRow[];
+
+    if (allPairings.length > 0) {
+      const pairingIds = allPairings.map((p) => p.id);
+      const { data: pp } = await supabase
+        .from("pairing_players")
+        .select("*")
+        .in("pairing_id", pairingIds);
+      allPairingPlayers = (pp || []) as PairingPlayerRow[];
+    }
+  }
+
   return {
+    competition,
     course,
     players: (players || []) as Player[],
     rounds: (rounds || []) as Round[],
-    pairings: (pairings || []) as PairingRow[],
-    pairingPlayers: (pairingPlayers || []) as PairingPlayerRow[],
-    scores: (scores || []) as Score[],
+    pairings: allPairings,
+    pairingPlayers: allPairingPlayers,
+    scores: filteredScores as Score[],
   };
 }
 
 export default async function HomePage() {
-  const { course, players, rounds, pairings, pairingPlayers, scores } = await getData();
+  const { competition, course, players, rounds, pairings, pairingPlayers, scores } = await getData();
+
+  if (!competition) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-emerald-800 via-emerald-700 to-emerald-600 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-white">No Active Competition</h1>
+          <p className="text-white/60 mt-2">Check back soon.</p>
+        </div>
+      </div>
+    );
+  }
 
   function playerName(id: string) {
     return players.find((p) => p.id === id)?.name ?? "Unknown";
@@ -72,12 +123,11 @@ export default async function HomePage() {
         {/* Header */}
         <div className="text-center pt-2 pb-2 space-y-1">
           <p className="text-xs font-semibold uppercase tracking-widest text-white/55">
-            Annual Invitational
+            {competition.name}
           </p>
           <h1 className="text-3xl font-extrabold text-white">
             {course?.name || "Golf Comp"}
           </h1>
-          <p className="text-sm text-white/55">{course?.name || ""}</p>
         </div>
 
         {/* Leaderboard */}
