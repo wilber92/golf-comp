@@ -1,19 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase-server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = getSupabase();
-  const { data, error } = await supabase.from("rounds").select("*").order("order");
+  const competitionId = request.nextUrl.searchParams.get("competition_id");
+  if (!competitionId) return NextResponse.json({ error: "competition_id required" }, { status: 400 });
+
+  const { data, error } = await supabase
+    .from("rounds")
+    .select("*")
+    .eq("competition_id", competitionId)
+    .order("order");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json(data);
 }
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabase();
-  const body = await request.json();
+  const { competition_id, name, format, order } = await request.json();
   const { data, error } = await supabase
     .from("rounds")
-    .insert({ name: body.name, format: body.format, order: body.order })
+    .insert({ competition_id, name, format, order })
     .select()
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

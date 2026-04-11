@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase-server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = getSupabase();
-  const { data: course } = await supabase.from("course").select("id").single();
-  if (!course) return NextResponse.json({ error: "No course found" }, { status: 500 });
+  const competitionId = request.nextUrl.searchParams.get("competition_id");
+  if (!competitionId) return NextResponse.json({ error: "competition_id required" }, { status: 400 });
+
+  const { data: course } = await supabase
+    .from("course")
+    .select("id")
+    .eq("competition_id", competitionId)
+    .maybeSingle();
+
+  if (!course) return NextResponse.json([]);
 
   const { data, error } = await supabase
     .from("holes")
@@ -18,10 +26,24 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabase();
-  const { data: course } = await supabase.from("course").select("id").single();
-  if (!course) return NextResponse.json({ error: "No course found" }, { status: 500 });
+  const { competition_id, holes } = await request.json();
 
-  const holes = await request.json();
+  // Get or create course for this competition
+  let { data: course } = await supabase
+    .from("course")
+    .select("id")
+    .eq("competition_id", competition_id)
+    .maybeSingle();
+
+  if (!course) {
+    const { data: newCourse, error: cErr } = await supabase
+      .from("course")
+      .insert({ competition_id, name: "" })
+      .select()
+      .single();
+    if (cErr) return NextResponse.json({ error: cErr.message }, { status: 500 });
+    course = newCourse;
+  }
 
   const rows = holes.map((h: { hole_number: number; par: number; stroke_index: number; yardage?: number }) => ({
     course_id: course.id,
