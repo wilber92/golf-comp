@@ -1,5 +1,13 @@
+export type Competition = {
+  id: string;
+  name: string;
+  status: string;
+  created_at: string;
+};
+
 export type Course = {
   id: string;
+  competition_id: string;
   name: string;
 };
 
@@ -14,12 +22,14 @@ export type Hole = {
 
 export type Player = {
   id: string;
+  competition_id: string;
   name: string;
   handicap: number;
 };
 
 export type Round = {
   id: string;
+  competition_id: string;
   name: string;
   format: string;
   order: number;
