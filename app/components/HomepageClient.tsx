@@ -376,7 +376,12 @@ export function HomepageClient({
                   );
                 }
 
-                const gridCols = `auto ${pairsSegments.map(() => "1fr").join(" ")}`;
+                // Unified grid: group-label col + one col per pairs segment + optional singles col
+                const gridCols = [
+                  "auto",
+                  ...pairsSegments.map(() => "1fr"),
+                  ...(singlesSegment ? ["minmax(9rem,auto)"] : []),
+                ].join(" ");
 
                 return (
                   <div key={session.name}>
@@ -398,17 +403,13 @@ export function HomepageClient({
                     </div>
 
                     <div
-                      className={`bg-white/[0.10] border rounded-xl overflow-x-auto flex ${
+                      className={`bg-white/[0.10] border rounded-xl overflow-x-auto ${
                         playerInSession
                           ? "border-amber-400/30"
                           : "border-white/[0.12]"
                       }`}
                     >
-                      {/* Main grid: group labels + pairs segment columns */}
-                      <div
-                        className="flex-1 grid"
-                        style={{ gridTemplateColumns: gridCols }}
-                      >
+                      <div className="grid" style={{ gridTemplateColumns: gridCols }}>
                         {/* Header row */}
                         <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]" />
                         {pairsSegments.map((seg) => (
@@ -421,77 +422,140 @@ export function HomepageClient({
                             </span>
                           </div>
                         ))}
+                        {singlesSegment && (
+                          <div className="px-3 py-2 bg-white/[0.07] border-b border-white/[0.10] border-l border-white/[0.10]">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                              Holes {singlesSegment.holeStart}–{singlesSegment.holeEnd} · Singles
+                            </span>
+                          </div>
+                        )}
 
                         {/* Group rows */}
-                        {[0, 1, 2, 3].map((groupIdx) => (
-                          <Fragment key={groupIdx}>
-                            {/* Group label */}
-                            <div className="px-3 py-3 flex items-center bg-white/[0.05] border-t border-white/[0.08]">
-                              <span className="text-xs font-semibold text-white/50 uppercase tracking-wider whitespace-nowrap">
-                                Group {groupIdx + 1}
-                              </span>
-                            </div>
+                        {[0, 1, 2, 3].map((groupIdx) => {
+                          // Collect the 4 draw numbers for this group (for the singles column)
+                          const groupDraws: number[] = [];
+                          for (const seg of pairsSegments) {
+                            const m = seg.matches[groupIdx];
+                            if (m) {
+                              for (const d of [...m.team1, ...m.team2]) {
+                                if (!groupDraws.includes(d)) groupDraws.push(d);
+                              }
+                            }
+                          }
+                          const singlesHasSelected =
+                            selectedDraw != null && groupDraws.includes(selectedDraw);
 
-                            {/* Match cells */}
-                            {pairsSegments.map((seg) => {
-                              const match = seg.matches[groupIdx];
-                              if (!match)
+                          return (
+                            <Fragment key={groupIdx}>
+                              {/* Group label */}
+                              <div className="px-3 py-3 flex items-center bg-white/[0.05] border-t border-white/[0.08]">
+                                <span className="text-xs font-semibold text-white/50 uppercase tracking-wider whitespace-nowrap">
+                                  Group {groupIdx + 1}
+                                </span>
+                              </div>
+
+                              {/* Pairs match cells */}
+                              {pairsSegments.map((seg) => {
+                                const match = seg.matches[groupIdx];
+                                if (!match)
+                                  return (
+                                    <div
+                                      key={seg.holeStart}
+                                      className="border-t border-white/[0.08] border-l border-white/[0.08]"
+                                    />
+                                  );
+                                const p1 = playerByDraw.get(match.team1[0]);
+                                const p2 = playerByDraw.get(match.team1[1]);
+                                const p3 = playerByDraw.get(match.team2[0]);
+                                const p4 = playerByDraw.get(match.team2[1]);
+
+                                const matchHasSelected =
+                                  selectedDraw != null &&
+                                  (match.team1.includes(selectedDraw) ||
+                                    match.team2.includes(selectedDraw));
+
                                 return (
                                   <div
                                     key={seg.holeStart}
-                                    className="border-t border-white/[0.08] border-l border-white/[0.08]"
-                                  />
+                                    className={`px-3 py-2.5 flex flex-col gap-1 border-t border-white/[0.08] border-l border-white/[0.08] ${
+                                      matchHasSelected ? "bg-amber-400/[0.08]" : ""
+                                    }`}
+                                  >
+                                    <div className="flex flex-col gap-0.5">
+                                      {playerChip(match.team1[0], p1)}
+                                      {playerChip(match.team1[1], p2)}
+                                    </div>
+                                    <div className="text-white/30 text-xs font-bold">
+                                      vs
+                                    </div>
+                                    <div className="flex flex-col gap-0.5">
+                                      {playerChip(match.team2[0], p3)}
+                                      {playerChip(match.team2[1], p4)}
+                                    </div>
+                                  </div>
                                 );
-                              const p1 = playerByDraw.get(match.team1[0]);
-                              const p2 = playerByDraw.get(match.team1[1]);
-                              const p3 = playerByDraw.get(match.team2[0]);
-                              const p4 = playerByDraw.get(match.team2[1]);
+                              })}
 
-                              const matchHasSelected =
-                                selectedDraw != null &&
-                                (match.team1.includes(selectedDraw) ||
-                                  match.team2.includes(selectedDraw));
-
-                              return (
+                              {/* Singles cell — shows each player's 95% adjusted HC */}
+                              {singlesSegment && (
                                 <div
-                                  key={seg.holeStart}
-                                  className={`px-3 py-2.5 flex flex-col gap-1 border-t border-white/[0.08] border-l border-white/[0.08] ${
-                                    matchHasSelected ? "bg-amber-400/[0.08]" : ""
+                                  className={`px-3 py-2.5 flex flex-col gap-0.5 border-t border-white/[0.08] border-l border-white/[0.08] ${
+                                    singlesHasSelected
+                                      ? "bg-amber-400/[0.08]"
+                                      : "bg-white/[0.03]"
                                   }`}
                                 >
-                                  <div className="flex flex-col gap-0.5">
-                                    {playerChip(match.team1[0], p1)}
-                                    {playerChip(match.team1[1], p2)}
-                                  </div>
-                                  <div className="text-white/30 text-xs font-bold">
-                                    vs
-                                  </div>
-                                  <div className="flex flex-col gap-0.5">
-                                    {playerChip(match.team2[0], p3)}
-                                    {playerChip(match.team2[1], p4)}
-                                  </div>
+                                  {groupDraws.map((draw) => {
+                                    const player = playerByDraw.get(draw);
+                                    if (!player)
+                                      return (
+                                        <span
+                                          key={draw}
+                                          className="text-white/30 italic text-xs"
+                                        >
+                                          Draw {draw}
+                                        </span>
+                                      );
+                                    const adjHC = calcAdjustedHandicap(
+                                      player.handicap,
+                                      "singles",
+                                      slope
+                                    );
+                                    const slopeNote = !hasSlope ? "*" : "";
+                                    const isSelected = player.id === selectedPlayerId;
+                                    return (
+                                      <span
+                                        key={draw}
+                                        className="flex items-baseline gap-1.5"
+                                      >
+                                        <span
+                                          className={`font-medium text-sm ${
+                                            isSelected
+                                              ? "text-amber-300"
+                                              : "text-white/85"
+                                          }`}
+                                        >
+                                          {player.name}
+                                        </span>
+                                        <span
+                                          className={`text-xs ${
+                                            isSelected
+                                              ? "text-amber-400/60"
+                                              : "text-white/40"
+                                          }`}
+                                        >
+                                          [{adjHC}
+                                          {slopeNote}]
+                                        </span>
+                                      </span>
+                                    );
+                                  })}
                                 </div>
-                              );
-                            })}
-                          </Fragment>
-                        ))}
+                              )}
+                            </Fragment>
+                          );
+                        })}
                       </div>
-
-                      {/* Singles panel */}
-                      {singlesSegment && (
-                        <div className="border-l border-white/[0.08] flex flex-col w-28 shrink-0">
-                          <div className="px-3 py-2 bg-white/[0.07] border-b border-white/[0.10]">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
-                              Holes {singlesSegment.holeStart}–{singlesSegment.holeEnd}
-                            </span>
-                          </div>
-                          <div className="flex-1 flex items-center justify-center px-3 py-4">
-                            <span className="text-sm font-semibold text-white/40 uppercase tracking-wider">
-                              Singles
-                            </span>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   </div>
                 );
