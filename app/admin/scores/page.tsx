@@ -50,6 +50,7 @@ function PlayerRow({
           max={27}
           value={ps.f9}
           onChange={(e) => onUpdate(player.id, "f9", e.target.value)}
+          onFocus={(e) => e.target.select()}
           className="w-14 px-2 py-1.5 text-center border border-gray-300 rounded text-gray-900 text-sm font-bold focus:outline-none focus:border-emerald-500"
         />
         {hasBack9 && (
@@ -61,6 +62,7 @@ function PlayerRow({
               max={27}
               value={ps.b9}
               onChange={(e) => onUpdate(player.id, "b9", e.target.value)}
+              onFocus={(e) => e.target.select()}
               className="w-14 px-2 py-1.5 text-center border border-gray-300 rounded text-gray-900 text-sm font-bold focus:outline-none focus:border-emerald-500"
             />
           </>
@@ -90,6 +92,7 @@ export default function ScoresPage() {
   const [scores, setScores] = useState<Map<string, PlayerScores>>(new Map());
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     if (!compId) return;
@@ -187,6 +190,24 @@ export default function ScoresPage() {
     }
   }
 
+  async function togglePublish() {
+    if (!selectedRound) return;
+    setPublishing(true);
+    const res = await fetch("/api/admin/rounds", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: selectedRound.id,
+        scores_published: !selectedRound.scores_published,
+      }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setRounds((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    }
+    setPublishing(false);
+  }
+
   const pairedIds = new Set(pairings.flatMap((p) => p.player_ids));
   const unpaired = pairings.length === 0 ? players : players.filter((p) => !pairedIds.has(p.id));
 
@@ -211,6 +232,43 @@ export default function ScoresPage() {
           ))}
         </select>
       </div>
+
+      {selectedRound && (
+        <div className="flex items-center gap-3 mb-6 px-4 py-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-block w-2 h-2 rounded-full ${
+                  selectedRound.scores_published ? "bg-green-500" : "bg-gray-300"
+                }`}
+              />
+              <span className="text-sm font-medium text-gray-700">
+                {selectedRound.scores_published ? "Published" : "Not published"}
+              </span>
+            </div>
+            <p className="text-xs text-gray-400 mt-0.5 ml-4">
+              {selectedRound.scores_published
+                ? "Scores are live on the leaderboard."
+                : "Scores are saved but hidden from the leaderboard."}
+            </p>
+          </div>
+          <button
+            onClick={togglePublish}
+            disabled={publishing}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors shrink-0 ${
+              selectedRound.scores_published
+                ? "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200"
+                : "bg-emerald-600 text-white hover:bg-emerald-700"
+            } disabled:opacity-50`}
+          >
+            {publishing
+              ? "..."
+              : selectedRound.scores_published
+              ? "Unpublish"
+              : "Publish Scores"}
+          </button>
+        </div>
+      )}
 
       {selectedRoundId && (
         <div className="space-y-4">

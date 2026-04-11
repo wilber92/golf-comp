@@ -44,8 +44,12 @@ async function getData() {
 
   const playerIds = (players || []).map((p: Player) => p.id);
   const roundIds = (rounds || []).map((r: Round) => r.id);
+  // Only show scores for rounds the admin has explicitly published
+  const publishedRoundIds = new Set(
+    (rounds || []).filter((r: Round) => r.scores_published).map((r: Round) => r.id)
+  );
   const filteredScores = (scores || []).filter(
-    (s: Score) => playerIds.includes(s.player_id) && roundIds.includes(s.round_id)
+    (s: Score) => playerIds.includes(s.player_id) && publishedRoundIds.has(s.round_id)
   );
 
   let allPairings: PairingRow[] = [];

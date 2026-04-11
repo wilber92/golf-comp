@@ -41,6 +41,7 @@ export type Round = {
   hole_end: number | null;
   course_id: string | null;
   tee_time: string | null;
+  scores_published: boolean;
 };
 
 export type Pairing = {

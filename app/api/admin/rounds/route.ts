@@ -40,6 +40,19 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json(data);
 }
 
+export async function PATCH(request: NextRequest) {
+  const supabase = getSupabase();
+  const { id, scores_published } = await request.json();
+  const { data, error } = await supabase
+    .from("rounds")
+    .update({ scores_published })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
+}
+
 export async function DELETE(request: NextRequest) {
   const supabase = getSupabase();
   const { id } = await request.json();
