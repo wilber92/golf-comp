@@ -128,6 +128,15 @@ export default async function HomePage() {
     return `H${s}–${e}`;
   }
 
+  /** Which score columns to show for a round in the leaderboard */
+  function roundColumns(round: Round): Array<"f9" | "b9" | "tot"> {
+    const s = round.hole_start;
+    const e = round.hole_end;
+    if (s === 1 && e === 9) return ["f9", "tot"];
+    if (s === 10 && e === 18) return ["b9", "tot"];
+    return ["f9", "b9", "tot"];
+  }
+
   // Check if schedule is usable (at least some players have draw numbers)
   const hasDrawNumbers = players.some((p) => p.draw_number != null);
 
@@ -171,11 +180,14 @@ export default async function HomePage() {
                   <th className="py-3 px-2 text-center">Draw</th>
                   <th className="py-3 px-3">Player</th>
                   <th className="py-3 px-2 text-center">HC</th>
-                  {rounds.map((r) => (
-                    <th key={r.id} className="py-3 px-2 text-center" colSpan={3}>
-                      {r.name}
-                    </th>
-                  ))}
+                  {rounds.map((r) => {
+                    const cols = roundColumns(r);
+                    return (
+                      <th key={r.id} className="py-3 px-2 text-center" colSpan={cols.length}>
+                        {r.name}
+                      </th>
+                    );
+                  })}
                   <th className="py-3 px-3 text-center font-bold">Total</th>
                 </tr>
                 <tr className="text-xs text-white/40">
@@ -183,13 +195,16 @@ export default async function HomePage() {
                   <th></th>
                   <th></th>
                   <th></th>
-                  {rounds.map((r) => (
-                    <Fragment key={r.id}>
-                      <th className="py-1 px-2 text-center">F9</th>
-                      <th className="py-1 px-2 text-center">B9</th>
-                      <th className="py-1 px-2 text-center">Tot</th>
-                    </Fragment>
-                  ))}
+                  {rounds.map((r) => {
+                    const cols = roundColumns(r);
+                    return (
+                      <Fragment key={r.id}>
+                        {cols.includes("f9") && <th className="py-1 px-2 text-center">F9</th>}
+                        {cols.includes("b9") && <th className="py-1 px-2 text-center">B9</th>}
+                        {cols.includes("tot") && <th className="py-1 px-2 text-center">Tot</th>}
+                      </Fragment>
+                    );
+                  })}
                   <th></th>
                 </tr>
               </thead>
@@ -213,13 +228,16 @@ export default async function HomePage() {
                       <td className="py-2 px-2 text-center text-white/50 text-sm">
                         {entry.player.handicap}
                       </td>
-                      {entry.roundData.map((rd) => (
-                        <Fragment key={rd.round.id}>
-                          <td className="py-2 px-2 text-center text-white/50">{rd.f9 || "–"}</td>
-                          <td className="py-2 px-2 text-center text-white/50">{rd.b9 || "–"}</td>
-                          <td className="py-2 px-2 text-center text-white/85 font-bold">{rd.total || "–"}</td>
-                        </Fragment>
-                      ))}
+                      {entry.roundData.map((rd) => {
+                        const cols = roundColumns(rd.round);
+                        return (
+                          <Fragment key={rd.round.id}>
+                            {cols.includes("f9") && <td className="py-2 px-2 text-center text-white/50">{rd.f9 || "–"}</td>}
+                            {cols.includes("b9") && <td className="py-2 px-2 text-center text-white/50">{rd.b9 || "–"}</td>}
+                            {cols.includes("tot") && <td className="py-2 px-2 text-center text-white/85 font-bold">{rd.total || "–"}</td>}
+                          </Fragment>
+                        );
+                      })}
                       <td className={`py-2 px-3 text-center font-extrabold ${isFirst ? "text-white" : "text-white/85"}`}>
                         {entry.compTotal || "–"}
                       </td>
@@ -254,6 +272,45 @@ export default async function HomePage() {
                 const venueDisplay = matchedCourse?.name ?? session.venueName;
                 const holesDisplay = matchedRound ? holeRangeLabel(matchedRound) : null;
 
+                // Hide the back-9 singles segment when the matched round is front-9 only
+                const isFrontNineOnly =
+                  matchedRound != null &&
+                  matchedRound.hole_end != null &&
+                  matchedRound.hole_end <= 9;
+                const visibleSegments = isFrontNineOnly
+                  ? session.segments.filter((s) => !s.isSingles)
+                  : session.segments;
+                const pairsSegments = visibleSegments.filter((s) => !s.isSingles);
+                const singlesSegment = visibleSegments.find((s) => s.isSingles);
+
+                function playerChip(draw: number, player: Player | undefined) {
+                  if (!player) {
+                    return (
+                      <span className="text-white/30 italic text-sm">
+                        Draw {draw} (TBA)
+                      </span>
+                    );
+                  }
+                  const adjHC = calcAdjustedHandicap(
+                    player.handicap,
+                    session.format,
+                    slope
+                  );
+                  const slopeNote = !hasSlope ? "*" : "";
+                  return (
+                    <span className="flex items-baseline gap-1.5">
+                      <span className="text-white/85 font-medium text-sm">
+                        {player.name}
+                      </span>
+                      <span className="text-white/40 text-xs">
+                        [{adjHC}{slopeNote}]
+                      </span>
+                    </span>
+                  );
+                }
+
+                const gridCols = `auto ${pairsSegments.map(() => "1fr").join(" ")}`;
+
                 return (
                   <div key={session.name}>
                     {/* Session header */}
@@ -266,111 +323,81 @@ export default async function HomePage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {session.segments.map((seg) => {
-                        const holeLabel =
-                          seg.holeStart === seg.holeEnd
-                            ? `Hole ${seg.holeStart}`
-                            : `Holes ${seg.holeStart}–${seg.holeEnd}`;
-
-                        // Back 9 — singles, no individual matchups to show
-                        if (seg.isSingles) {
-                          return (
-                            <div
-                              key={`${session.name}-${seg.holeStart}`}
-                              className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden flex flex-col"
-                            >
-                              <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
-                                  {holeLabel}
-                                </span>
-                              </div>
-                              <div className="px-4 py-3 flex items-center justify-center flex-1">
-                                <span className="text-sm font-semibold text-white/50 uppercase tracking-wider">
-                                  Singles
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        return (
+                    <div className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden flex">
+                      {/* Main grid: group labels + pairs segment columns */}
+                      <div className="flex-1 grid" style={{ gridTemplateColumns: gridCols }}>
+                        {/* Header row */}
+                        <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]" />
+                        {pairsSegments.map((seg) => (
                           <div
-                            key={`${session.name}-${seg.holeStart}`}
-                            className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden"
+                            key={seg.holeStart}
+                            className="px-3 py-2 bg-white/[0.07] border-b border-white/[0.10] border-l border-white/[0.10]"
                           >
-                            <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]">
-                              <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
-                                {holeLabel}
+                            <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                              Holes {seg.holeStart}–{seg.holeEnd}
+                            </span>
+                          </div>
+                        ))}
+
+                        {/* Group rows */}
+                        {[0, 1, 2, 3].map((groupIdx) => (
+                          <Fragment key={groupIdx}>
+                            {/* Group label */}
+                            <div className="px-3 py-3 flex items-center bg-white/[0.05] border-t border-white/[0.08]">
+                              <span className="text-xs font-semibold text-white/50 uppercase tracking-wider whitespace-nowrap">
+                                Group {groupIdx + 1}
                               </span>
                             </div>
-                            <div className="divide-y divide-white/[0.08]">
-                              {seg.matches.map((match, mi) => {
-                                const p1 = playerByDraw.get(match.team1[0]);
-                                const p2 = playerByDraw.get(match.team1[1]);
-                                const p3 = playerByDraw.get(match.team2[0]);
-                                const p4 = playerByDraw.get(match.team2[1]);
 
-                                // Skip matches where none of the players have been assigned yet
-                                if (!p1 && !p2 && !p3 && !p4) return null;
-
-                                function playerChip(
-                                  draw: number,
-                                  player: Player | undefined
-                                ) {
-                                  if (!player) {
-                                    return (
-                                      <span className="text-white/30 italic text-sm">
-                                        Draw {draw} (TBA)
-                                      </span>
-                                    );
-                                  }
-                                  const adjHC = calcAdjustedHandicap(
-                                    player.handicap,
-                                    session.format,
-                                    slope
-                                  );
-                                  const slopeNote = !hasSlope ? "*" : "";
-                                  return (
-                                    <span className="flex items-baseline gap-1.5">
-                                      <span className="text-white/85 font-medium text-sm">
-                                        {player.name}
-                                      </span>
-                                      <span className="text-white/40 text-xs">
-                                        [{adjHC}{slopeNote}]
-                                      </span>
-                                    </span>
-                                  );
-                                }
-
-                                return (
-                                  <div
-                                    key={mi}
-                                    className="px-3 py-2.5 flex flex-col gap-1"
-                                  >
-                                    {/* Team 1 */}
-                                    <div className="flex flex-col gap-0.5">
-                                      {playerChip(match.team1[0], p1)}
-                                      {playerChip(match.team1[1], p2)}
-                                    </div>
-
-                                    {/* vs divider */}
-                                    <div className="text-white/30 text-xs font-bold">
-                                      vs
-                                    </div>
-
-                                    {/* Team 2 */}
-                                    <div className="flex flex-col gap-0.5">
-                                      {playerChip(match.team2[0], p3)}
-                                      {playerChip(match.team2[1], p4)}
-                                    </div>
+                            {/* Match cells */}
+                            {pairsSegments.map((seg) => {
+                              const match = seg.matches[groupIdx];
+                              if (!match) return (
+                                <div
+                                  key={seg.holeStart}
+                                  className="border-t border-white/[0.08] border-l border-white/[0.08]"
+                                />
+                              );
+                              const p1 = playerByDraw.get(match.team1[0]);
+                              const p2 = playerByDraw.get(match.team1[1]);
+                              const p3 = playerByDraw.get(match.team2[0]);
+                              const p4 = playerByDraw.get(match.team2[1]);
+                              return (
+                                <div
+                                  key={seg.holeStart}
+                                  className="px-3 py-2.5 flex flex-col gap-1 border-t border-white/[0.08] border-l border-white/[0.08]"
+                                >
+                                  <div className="flex flex-col gap-0.5">
+                                    {playerChip(match.team1[0], p1)}
+                                    {playerChip(match.team1[1], p2)}
                                   </div>
-                                );
-                              })}
-                            </div>
+                                  <div className="text-white/30 text-xs font-bold">vs</div>
+                                  <div className="flex flex-col gap-0.5">
+                                    {playerChip(match.team2[0], p3)}
+                                    {playerChip(match.team2[1], p4)}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </Fragment>
+                        ))}
+                      </div>
+
+                      {/* Singles panel — one column spanning all group rows */}
+                      {singlesSegment && (
+                        <div className="border-l border-white/[0.08] flex flex-col w-28 shrink-0">
+                          <div className="px-3 py-2 bg-white/[0.07] border-b border-white/[0.10]">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                              Holes {singlesSegment.holeStart}–{singlesSegment.holeEnd}
+                            </span>
                           </div>
-                        );
-                      })}
+                          <div className="flex-1 flex items-center justify-center px-3 py-4">
+                            <span className="text-sm font-semibold text-white/40 uppercase tracking-wider">
+                              Singles
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
