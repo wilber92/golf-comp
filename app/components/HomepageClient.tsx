@@ -178,7 +178,7 @@ export function HomepageClient({
                       </th>
                     );
                   })}
-                  <th className="py-3 px-3 text-center font-bold">Total</th>
+                  <th className="py-3 px-3 text-center font-bold sticky right-0 bg-emerald-900 border-l border-white/[0.12]">Total</th>
                 </tr>
                 <tr className="text-xs text-white/40">
                   <th></th>
@@ -201,7 +201,7 @@ export function HomepageClient({
                       </Fragment>
                     );
                   })}
-                  <th></th>
+                  <th className="sticky right-0 bg-emerald-900"></th>
                 </tr>
               </thead>
               <tbody>
@@ -271,7 +271,7 @@ export function HomepageClient({
                         );
                       })}
                       <td
-                        className={`py-2 px-3 text-center font-extrabold ${
+                        className={`py-2 px-3 text-center font-extrabold sticky right-0 border-l border-white/[0.08] bg-emerald-900 ${
                           isSelected
                             ? "text-amber-200"
                             : isFirst
@@ -396,7 +396,7 @@ export function HomepageClient({
                     </div>
 
                     <div
-                      className={`bg-white/[0.10] border rounded-xl overflow-hidden flex ${
+                      className={`bg-white/[0.10] border rounded-xl overflow-x-auto flex ${
                         playerInSession
                           ? "border-amber-400/30"
                           : "border-white/[0.12]"
