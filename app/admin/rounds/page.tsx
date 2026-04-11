@@ -38,6 +38,7 @@ export default function RoundsPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [pairings, setPairings] = useState<PairingWithPlayers[]>([]);
+  const [roundSaved, setRoundSaved] = useState(false);
 
   // Round creation form
   const [roundName, setRoundName] = useState("");
@@ -147,6 +148,8 @@ export default function RoundsPage() {
         course_id: updated.course_id ?? null,
       }),
     });
+    setRoundSaved(true);
+    setTimeout(() => setRoundSaved(false), 2000);
   }
 
   async function handleGeneratePairings() {
@@ -328,51 +331,61 @@ export default function RoundsPage() {
 
       {selectedRound && (
         <div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">
-            {selectedRound.name}
-          </h2>
-
-          {/* Course + hole range controls for selected round */}
-          <div className="flex flex-col sm:flex-row gap-2 mb-5 bg-gray-50 border border-gray-200 rounded-lg p-3">
-            <select
-              value={selectedRound.course_id ?? ""}
-              onChange={(e) =>
-                patchRound(selectedRound, { course_id: e.target.value || null })
-              }
-              className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg text-gray-900 text-sm"
-            >
-              {courses.length === 0 ? (
-                <option value="">No venues added yet</option>
-              ) : (
-                <>
-                  <option value="">No venue</option>
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </>
+          {/* Selected round settings */}
+          <div className="mb-5 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
+              <h2 className="font-semibold text-gray-900">{selectedRound.name}</h2>
+              {roundSaved && (
+                <span className="text-xs font-medium text-green-600">Saved ✓</span>
               )}
-            </select>
-            <div className="flex rounded-lg overflow-hidden border border-gray-300 shrink-0">
-              {(["front9", "back9", "full18"] as HoleRange[]).map((range) => {
-                const { hole_start, hole_end } = holeRangeToValues(range);
-                const active =
-                  selectedRound.hole_start === hole_start &&
-                  selectedRound.hole_end === hole_end;
-                return (
-                  <button
-                    key={range}
-                    type="button"
-                    onClick={() => patchRound(selectedRound, holeRangeToValues(range))}
-                    className={`flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-green-600 text-white"
-                        : "bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100"
-                    }`}
-                  >
-                    {range === "front9" ? "Front 9" : range === "back9" ? "Back 9" : "Full 18"}
-                  </button>
-                );
-              })}
+            </div>
+            <div className="p-4 flex flex-col gap-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Venue / Course</label>
+                <select
+                  value={selectedRound.course_id ?? ""}
+                  onChange={(e) =>
+                    patchRound(selectedRound, { course_id: e.target.value || null })
+                  }
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-gray-900 text-sm"
+                >
+                  {courses.length === 0 ? (
+                    <option value="">No venues added yet — go to Course admin</option>
+                  ) : (
+                    <>
+                      <option value="">No venue</option>
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1.5">Holes</label>
+                <div className="flex rounded-lg overflow-hidden border border-gray-300">
+                  {(["front9", "back9", "full18"] as HoleRange[]).map((range) => {
+                    const { hole_start, hole_end } = holeRangeToValues(range);
+                    const active =
+                      selectedRound.hole_start === hole_start &&
+                      selectedRound.hole_end === hole_end;
+                    return (
+                      <button
+                        key={range}
+                        type="button"
+                        onClick={() => patchRound(selectedRound, holeRangeToValues(range))}
+                        className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                          active
+                            ? "bg-green-600 text-white"
+                            : "bg-white text-gray-700 hover:bg-gray-50 active:bg-gray-100"
+                        }`}
+                      >
+                        {range === "front9" ? "Front 9" : range === "back9" ? "Back 9" : "Full 18"}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 
