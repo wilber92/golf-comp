@@ -108,9 +108,11 @@ export function HomepageClient({
   function roundColumns(round: Round): Array<"f9" | "b9" | "tot"> {
     const s = round.hole_start;
     const e = round.hole_end;
-    if (s === 1 && e === 9) return ["f9", "tot"];
-    if (s === 10 && e === 18) return ["b9", "tot"];
-    return ["f9", "b9", "tot"];
+    // With only one round, Tot === Comp Total (shown in sticky column) — skip it
+    const multiRound = rounds.length > 1;
+    if (s === 1 && e === 9) return multiRound ? ["f9", "tot"] : ["f9"];
+    if (s === 10 && e === 18) return multiRound ? ["b9", "tot"] : ["b9"];
+    return multiRound ? ["f9", "b9", "tot"] : ["f9", "b9"];
   }
 
   function playerNameById(id: string) {
@@ -162,23 +164,23 @@ export function HomepageClient({
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-white/40">
-                  <th className="py-3 px-3">#</th>
-                  <th className="py-3 px-2 text-center">Draw</th>
-                  <th className="py-3 px-3">Player</th>
-                  <th className="py-3 px-2 text-center">HC</th>
+                  <th className="py-3 px-2 w-7">#</th>
+                  <th className="py-3 px-1.5 text-center w-9">Draw</th>
+                  <th className="py-3 px-2">Player</th>
+                  <th className="py-3 px-1.5 text-center">HC</th>
                   {rounds.map((r) => {
                     const cols = roundColumns(r);
                     return (
                       <th
                         key={r.id}
-                        className="py-3 px-2 text-center"
+                        className="py-3 px-1.5 text-center"
                         colSpan={cols.length}
                       >
                         {r.name}
                       </th>
                     );
                   })}
-                  <th className="py-3 px-3 text-center font-bold sticky right-0 bg-emerald-900 border-l border-white/[0.12]">Total</th>
+                  <th className="py-3 px-2 text-center font-bold sticky right-0 bg-emerald-900 border-l border-white/[0.12]">Total</th>
                 </tr>
                 <tr className="text-xs text-white/40">
                   <th></th>
@@ -190,13 +192,13 @@ export function HomepageClient({
                     return (
                       <Fragment key={r.id}>
                         {cols.includes("f9") && (
-                          <th className="py-1 px-2 text-center">F9</th>
+                          <th className="py-1 px-1.5 text-center">F9</th>
                         )}
                         {cols.includes("b9") && (
-                          <th className="py-1 px-2 text-center">B9</th>
+                          <th className="py-1 px-1.5 text-center">B9</th>
                         )}
                         {cols.includes("tot") && (
-                          <th className="py-1 px-2 text-center">Tot</th>
+                          <th className="py-1 px-1.5 text-center">Tot</th>
                         )}
                       </Fragment>
                     );
@@ -221,7 +223,7 @@ export function HomepageClient({
                       }`}
                     >
                       <td
-                        className={`py-2 px-3 ${
+                        className={`py-2 px-2 ${
                           isSelected
                             ? "text-amber-300 font-extrabold"
                             : isFirst
@@ -231,17 +233,17 @@ export function HomepageClient({
                       >
                         {i + 1}
                       </td>
-                      <td className="py-2 px-2 text-center text-white/60 font-medium">
+                      <td className="py-2 px-1.5 text-center text-white/60 font-medium">
                         {entry.player.draw_number ?? "–"}
                       </td>
                       <td
-                        className={`py-2 px-3 whitespace-nowrap font-medium ${
+                        className={`py-2 px-2 whitespace-nowrap font-medium ${
                           isSelected ? "text-amber-200" : "text-white/85"
                         }`}
                       >
                         {entry.player.name}
                       </td>
-                      <td className="py-2 px-2 text-center text-white/50 text-sm">
+                      <td className="py-2 px-1.5 text-center text-white/50 text-sm">
                         {entry.player.handicap}
                       </td>
                       {entry.roundData.map((rd) => {
@@ -249,18 +251,18 @@ export function HomepageClient({
                         return (
                           <Fragment key={rd.round.id}>
                             {cols.includes("f9") && (
-                              <td className="py-2 px-2 text-center text-white/50">
+                              <td className="py-2 px-1.5 text-center text-white/50">
                                 {rd.f9 || "–"}
                               </td>
                             )}
                             {cols.includes("b9") && (
-                              <td className="py-2 px-2 text-center text-white/50">
+                              <td className="py-2 px-1.5 text-center text-white/50">
                                 {rd.b9 || "–"}
                               </td>
                             )}
                             {cols.includes("tot") && (
                               <td
-                                className={`py-2 px-2 text-center font-bold ${
+                                className={`py-2 px-1.5 text-center font-bold ${
                                   isSelected ? "text-amber-200" : "text-white/85"
                                 }`}
                               >
@@ -271,7 +273,7 @@ export function HomepageClient({
                         );
                       })}
                       <td
-                        className={`py-2 px-3 text-center font-extrabold sticky right-0 border-l border-white/[0.08] bg-emerald-900 ${
+                        className={`py-2 px-2 text-center font-extrabold sticky right-0 border-l border-white/[0.08] bg-emerald-900 ${
                           isSelected
                             ? "text-amber-200"
                             : isFirst
