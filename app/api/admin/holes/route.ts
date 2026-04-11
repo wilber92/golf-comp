@@ -41,12 +41,12 @@ export async function POST(request: NextRequest) {
       .insert({ competition_id, name: "" })
       .select()
       .single();
-    if (cErr) return NextResponse.json({ error: cErr.message }, { status: 500 });
+    if (cErr || !newCourse) return NextResponse.json({ error: cErr?.message ?? "Failed to create course" }, { status: 500 });
     course = newCourse;
   }
 
   const rows = holes.map((h: { hole_number: number; par: number; stroke_index: number; yardage?: number }) => ({
-    course_id: course.id,
+    course_id: course!.id,
     hole_number: h.hole_number,
     par: h.par,
     stroke_index: h.stroke_index,
