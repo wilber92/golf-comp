@@ -30,7 +30,8 @@ create table players (
   id uuid primary key default gen_random_uuid(),
   competition_id uuid not null references competitions(id) on delete cascade,
   name text not null,
-  handicap numeric not null default 0
+  handicap numeric not null default 0,
+  draw_number int check (draw_number between 1 and 16)
 );
 
 -- Rounds

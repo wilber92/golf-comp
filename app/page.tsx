@@ -142,7 +142,9 @@ export default async function HomePage() {
               <thead>
                 <tr className="text-left text-white/40">
                   <th className="py-3 px-3">#</th>
+                  <th className="py-3 px-2 text-center">Draw</th>
                   <th className="py-3 px-3">Player</th>
+                  <th className="py-3 px-2 text-center">HC</th>
                   {rounds.map((r) => (
                     <th key={r.id} className="py-3 px-2 text-center" colSpan={3}>
                       {r.name}
@@ -151,6 +153,8 @@ export default async function HomePage() {
                   <th className="py-3 px-3 text-center font-bold">Total</th>
                 </tr>
                 <tr className="text-xs text-white/40">
+                  <th></th>
+                  <th></th>
                   <th></th>
                   <th></th>
                   {rounds.map((r) => (
@@ -174,8 +178,14 @@ export default async function HomePage() {
                       <td className={`py-2 px-3 ${isFirst ? "text-amber-400 font-extrabold" : "text-white/45"}`}>
                         {i + 1}
                       </td>
+                      <td className="py-2 px-2 text-center text-white/60 font-medium">
+                        {entry.player.draw_number ?? "–"}
+                      </td>
                       <td className="py-2 px-3 text-white/85 whitespace-nowrap">
                         {entry.player.name}
+                      </td>
+                      <td className="py-2 px-2 text-center text-white/50 text-sm">
+                        {entry.player.handicap}
                       </td>
                       {entry.roundData.map((rd) => (
                         <Fragment key={rd.round.id}>

@@ -26,6 +26,7 @@ export type Player = {
   competition_id: string;
   name: string;
   handicap: number;
+  draw_number: number | null;
 };
 
 export type Round = {

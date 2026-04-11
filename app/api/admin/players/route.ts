@@ -29,10 +29,10 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   const supabase = getSupabase();
-  const { id, name, handicap } = await request.json();
+  const { id, name, handicap, draw_number } = await request.json();
   const { data, error } = await supabase
     .from("players")
-    .update({ name, handicap })
+    .update({ name, handicap, draw_number: draw_number ?? null })
     .eq("id", id)
     .select()
     .single();

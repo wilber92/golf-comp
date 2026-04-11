@@ -13,6 +13,7 @@ export default function PlayersPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editHandicap, setEditHandicap] = useState("");
+  const [editDrawNumber, setEditDrawNumber] = useState<string>("");
   const [otherCompetitions, setOtherCompetitions] = useState<Competition[]>([]);
   const [copyFromId, setCopyFromId] = useState("");
   const [copying, setCopying] = useState(false);
@@ -47,7 +48,12 @@ export default function PlayersPage() {
     await fetch("/api/admin/players", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name: editName.trim(), handicap: parseFloat(editHandicap) || 0 }),
+      body: JSON.stringify({
+        id,
+        name: editName.trim(),
+        handicap: parseFloat(editHandicap) || 0,
+        draw_number: editDrawNumber ? parseInt(editDrawNumber) : null,
+      }),
     });
     setEditingId(null);
     loadPlayers();
@@ -80,6 +86,7 @@ export default function PlayersPage() {
     setEditingId(player.id);
     setEditName(player.name);
     setEditHandicap(player.handicap.toString());
+    setEditDrawNumber(player.draw_number != null ? player.draw_number.toString() : "");
   }
 
   return (
@@ -150,6 +157,16 @@ export default function PlayersPage() {
                   className="w-20 px-3 py-1 border border-gray-300 rounded text-gray-900"
                   step="0.1"
                 />
+                <select
+                  value={editDrawNumber}
+                  onChange={(e) => setEditDrawNumber(e.target.value)}
+                  className="w-24 px-3 py-1 border border-gray-300 rounded text-gray-900"
+                >
+                  <option value="">No draw</option>
+                  {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
                 <button
                   onClick={() => handleUpdate(player.id)}
                   className="text-sm text-green-600 font-medium"
@@ -165,6 +182,9 @@ export default function PlayersPage() {
               </>
             ) : (
               <>
+                <span className="w-8 text-center text-sm font-bold text-gray-700">
+                  {player.draw_number ?? "–"}
+                </span>
                 <span className="flex-1 text-gray-900 font-medium">{player.name}</span>
                 <span className="text-sm text-gray-500">HC {player.handicap}</span>
                 <button onClick={() => startEdit(player)} className="text-sm text-blue-600">
