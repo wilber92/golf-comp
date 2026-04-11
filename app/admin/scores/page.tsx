@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useCompetition } from "@/app/admin/competition-context";
+import { SCHEDULE } from "@/lib/schedule-template";
 import type { Round, Player, Score } from "@/lib/types";
 
 type Pairing = {
@@ -206,8 +207,36 @@ export default function ScoresPage() {
     setPublishing(false);
   }
 
-  // Build display groups: DB pairings → draw-number groups of 4 → flat list
+  // Build display groups: SCHEDULE template → DB pairings → draw groups of 4 → flat
   const groups: Array<{ label: string; players: Player[] }> = (() => {
+    // 1. Match round name to a SCHEDULE session and use its group composition
+    if (selectedRound) {
+      const session = SCHEDULE.find(
+        (s) => s.name.toLowerCase().trim() === selectedRound.name.toLowerCase().trim()
+      );
+      if (session) {
+        const pairsSegment = session.segments.find((s) => !s.isSingles);
+        if (pairsSegment) {
+          const result: Array<{ label: string; players: Player[] }> = [];
+          const usedIds = new Set<string>();
+          pairsSegment.matches.forEach((match, groupIdx) => {
+            const drawNums = [...match.team1, ...match.team2];
+            const gp = drawNums
+              .map((d) => players.find((p) => p.draw_number === d))
+              .filter(Boolean) as Player[];
+            if (gp.length > 0) {
+              result.push({ label: `Group ${groupIdx + 1}`, players: gp });
+              gp.forEach((p) => usedIds.add(p.id));
+            }
+          });
+          const leftover = players.filter((p) => !usedIds.has(p.id));
+          if (leftover.length > 0) result.push({ label: "Unassigned", players: leftover });
+          if (result.length > 0) return result;
+        }
+      }
+    }
+
+    // 2. Fall back to DB pairings (if player_ids are populated)
     if (pairings.length > 0) {
       const result: Array<{ label: string; players: Player[] }> = [];
       const pairedIds = new Set<string>();
@@ -225,7 +254,7 @@ export default function ScoresPage() {
       if (result.length > 0) return result;
     }
 
-    // Fall back to draw-number groups of 4
+    // 3. Draw-number groups of 4
     const withDraw = [...players]
       .filter((p) => p.draw_number != null)
       .sort((a, b) => (a.draw_number ?? 0) - (b.draw_number ?? 0));
