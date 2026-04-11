@@ -126,12 +126,9 @@ export default async function HomePage() {
       </div>
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-10">
         {/* Header */}
-        <div className="text-center pt-2 pb-2 space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/55">
-            {competition.name}
-          </p>
+        <div className="text-center pt-2 pb-2">
           <h1 className="text-3xl font-extrabold text-white">
-            {course?.name || "Golf Comp"}
+            {competition.name}
           </h1>
         </div>
 
