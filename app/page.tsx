@@ -266,7 +266,7 @@ export default async function HomePage() {
                       </span>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       {session.segments.map((seg) => {
                         const holeLabel =
                           seg.holeStart === seg.holeEnd
@@ -278,14 +278,14 @@ export default async function HomePage() {
                           return (
                             <div
                               key={`${session.name}-${seg.holeStart}`}
-                              className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden"
+                              className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden flex flex-col"
                             >
                               <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]">
                                 <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
                                   {holeLabel}
                                 </span>
                               </div>
-                              <div className="px-4 py-3">
+                              <div className="px-4 py-3 flex items-center justify-center flex-1">
                                 <span className="text-sm font-semibold text-white/50 uppercase tracking-wider">
                                   Singles
                                 </span>
@@ -346,21 +346,21 @@ export default async function HomePage() {
                                 return (
                                   <div
                                     key={mi}
-                                    className="px-4 py-3 flex items-center gap-3 flex-wrap"
+                                    className="px-3 py-2.5 flex flex-col gap-1"
                                   >
                                     {/* Team 1 */}
-                                    <div className="flex flex-col gap-0.5 min-w-0">
+                                    <div className="flex flex-col gap-0.5">
                                       {playerChip(match.team1[0], p1)}
                                       {playerChip(match.team1[1], p2)}
                                     </div>
 
                                     {/* vs divider */}
-                                    <div className="text-white/30 text-xs font-bold px-1 shrink-0">
+                                    <div className="text-white/30 text-xs font-bold">
                                       vs
                                     </div>
 
                                     {/* Team 2 */}
-                                    <div className="flex flex-col gap-0.5 min-w-0">
+                                    <div className="flex flex-col gap-0.5">
                                       {playerChip(match.team2[0], p3)}
                                       {playerChip(match.team2[1], p4)}
                                     </div>
