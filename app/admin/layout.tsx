@@ -13,6 +13,7 @@ const navItems = [
   { href: "/admin/players", label: "Players" },
   { href: "/admin/rounds", label: "Rounds" },
   { href: "/admin/scores", label: "Scores" },
+  { href: "/admin/gallery", label: "Gallery" },
 ];
 
 function AdminNav() {

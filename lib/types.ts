@@ -64,3 +64,23 @@ export type Score = {
   hole_number: number;
   stableford_points: number;
 };
+
+export type Photo = {
+  id: string;
+  competition_id: string | null;
+  storage_path: string;
+  public_url: string;
+  caption: string | null;
+  uploaded_by: string | null;
+  category: string;
+  created_at: string;
+};
+
+export type Video = {
+  id: string;
+  competition_id: string | null;
+  embed_url: string;
+  title: string | null;
+  uploaded_by: string | null;
+  created_at: string;
+};

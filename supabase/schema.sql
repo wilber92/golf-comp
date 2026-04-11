@@ -94,6 +94,7 @@ create policy "Anon update" on competitions for update using (true);
 create policy "Anon delete" on competitions for delete using (true);
 create policy "Anon insert" on course for insert with check (true);
 create policy "Anon update" on course for update using (true);
+create policy "Anon delete" on course for delete using (true);
 create policy "Anon insert" on holes for insert with check (true);
 create policy "Anon update" on holes for update using (true);
 create policy "Anon delete" on holes for delete using (true);

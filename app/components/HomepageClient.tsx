@@ -121,6 +121,7 @@ export function HomepageClient({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-800 via-emerald-700 to-emerald-600">
+      {/* Top bar — admin link only */}
       <div className="flex justify-end px-4 pt-3">
         <Link
           href="/admin"
@@ -133,6 +134,21 @@ export function HomepageClient({
         {/* Header */}
         <div className="text-center pt-2 pb-2">
           <h1 className="text-3xl font-extrabold text-white">{competitionName}</h1>
+        </div>
+
+        {/* Page navigation */}
+        <div className="flex justify-center -mt-6">
+          <div className="inline-flex bg-white/[0.12] border border-white/[0.15] rounded-full p-1">
+            <span className="px-5 py-1.5 rounded-full bg-white text-emerald-800 text-sm font-semibold">
+              Leaderboard
+            </span>
+            <Link
+              href="/gallery"
+              className="px-5 py-1.5 rounded-full text-white/70 hover:text-white text-sm font-medium transition-colors"
+            >
+              Gallery
+            </Link>
+          </div>
         </div>
 
         {/* Player selector */}
