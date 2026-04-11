@@ -37,6 +37,9 @@ export type Round = {
   name: string;
   format: string;
   order: number;
+  hole_start: number | null;
+  hole_end: number | null;
+  course_id: string | null;
 };
 
 export type Pairing = {
