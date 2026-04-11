@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getCompetitionId } from "@/lib/competition-cookie";
 import type { Round, Player } from "@/lib/types";
 
 type PairingWithPlayers = {
@@ -25,13 +26,17 @@ export default function RoundsPage() {
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
 
   async function loadRounds() {
-    const res = await fetch("/api/admin/rounds");
+    const compId = getCompetitionId();
+    if (!compId) return;
+    const res = await fetch(`/api/admin/rounds?competition_id=${compId}`);
     const data = await res.json();
     if (Array.isArray(data)) setRounds(data);
   }
 
   async function loadPlayers() {
-    const res = await fetch("/api/admin/players");
+    const compId = getCompetitionId();
+    if (!compId) return;
+    const res = await fetch(`/api/admin/players?competition_id=${compId}`);
     const data = await res.json();
     if (Array.isArray(data)) setPlayers(data);
   }
@@ -54,10 +59,13 @@ export default function RoundsPage() {
   async function handleAddRound(e: React.FormEvent) {
     e.preventDefault();
     if (!roundName.trim()) return;
+    const compId = getCompetitionId();
+    if (!compId) return;
     await fetch("/api/admin/rounds", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        competition_id: compId,
         name: roundName.trim(),
         format: roundFormat,
         order: rounds.length,

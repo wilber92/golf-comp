@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getCompetitionId } from "@/lib/competition-cookie";
 import type { Player } from "@/lib/types";
 
 export default function PlayersPage() {
@@ -12,7 +13,9 @@ export default function PlayersPage() {
   const [editHandicap, setEditHandicap] = useState("");
 
   async function loadPlayers() {
-    const res = await fetch("/api/admin/players");
+    const compId = getCompetitionId();
+    if (!compId) return;
+    const res = await fetch(`/api/admin/players?competition_id=${compId}`);
     const data = await res.json();
     if (Array.isArray(data)) setPlayers(data);
   }
@@ -24,10 +27,12 @@ export default function PlayersPage() {
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
+    const compId = getCompetitionId();
+    if (!compId) return;
     await fetch("/api/admin/players", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), handicap: parseFloat(handicap) || 0 }),
+      body: JSON.stringify({ competition_id: compId, name: name.trim(), handicap: parseFloat(handicap) || 0 }),
     });
     setName("");
     setHandicap("");

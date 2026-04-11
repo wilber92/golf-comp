@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getCompetitionId } from "@/lib/competition-cookie";
 
 type HoleRow = {
   hole_number: number;
@@ -25,13 +26,16 @@ export default function CoursePage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetch("/api/admin/course")
+    const compId = getCompetitionId();
+    if (!compId) return;
+
+    fetch(`/api/admin/course?competition_id=${compId}`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.name) setCourseName(data.name);
+        if (data?.name) setCourseName(data.name);
       });
 
-    fetch("/api/admin/holes")
+    fetch(`/api/admin/holes?competition_id=${compId}`)
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -65,13 +69,15 @@ export default function CoursePage() {
   }
 
   async function handleSave() {
+    const compId = getCompetitionId();
+    if (!compId) return;
     setSaving(true);
     setMessage("");
 
     await fetch("/api/admin/course", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: courseName }),
+      body: JSON.stringify({ competition_id: compId, name: courseName }),
     });
 
     const holesPayload = holes.map((h) => ({
@@ -84,7 +90,7 @@ export default function CoursePage() {
     const res = await fetch("/api/admin/holes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(holesPayload),
+      body: JSON.stringify({ competition_id: compId, holes: holesPayload }),
     });
 
     setSaving(false);
