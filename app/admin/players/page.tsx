@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getCompetitionId } from "@/lib/competition-cookie";
-import type { Player } from "@/lib/types";
+import type { Player, Competition } from "@/lib/types";
 
 export default function PlayersPage() {
   const [players, setPlayers] = useState<Player[]>([]);
@@ -11,6 +11,9 @@ export default function PlayersPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editHandicap, setEditHandicap] = useState("");
+  const [otherCompetitions, setOtherCompetitions] = useState<Competition[]>([]);
+  const [copyFromId, setCopyFromId] = useState("");
+  const [copying, setCopying] = useState(false);
 
   async function loadPlayers() {
     const compId = getCompetitionId();
@@ -22,6 +25,14 @@ export default function PlayersPage() {
 
   useEffect(() => {
     loadPlayers();
+    const compId = getCompetitionId();
+    fetch("/api/admin/competitions")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setOtherCompetitions(data.filter((c: Competition) => c.id !== compId));
+        }
+      });
   }, []);
 
   async function handleAdd(e: React.FormEvent) {
@@ -59,6 +70,20 @@ export default function PlayersPage() {
     loadPlayers();
   }
 
+  async function handleCopyPlayers() {
+    const compId = getCompetitionId();
+    if (!compId || !copyFromId) return;
+    setCopying(true);
+    await fetch("/api/admin/players/copy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from_competition_id: copyFromId, to_competition_id: compId }),
+    });
+    setCopying(false);
+    setCopyFromId("");
+    loadPlayers();
+  }
+
   function startEdit(player: Player) {
     setEditingId(player.id);
     setEditName(player.name);
@@ -92,6 +117,28 @@ export default function PlayersPage() {
           Add
         </button>
       </form>
+
+      {otherCompetitions.length > 0 && (
+        <div className="flex gap-2 mb-6 items-center">
+          <select
+            value={copyFromId}
+            onChange={(e) => setCopyFromId(e.target.value)}
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+          >
+            <option value="">Copy players from...</option>
+            {otherCompetitions.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <button
+            onClick={handleCopyPlayers}
+            disabled={!copyFromId || copying}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50"
+          >
+            {copying ? "Copying..." : "Copy"}
+          </button>
+        </div>
+      )}
 
       <ul className="space-y-2">
         {players.map((player) => (
