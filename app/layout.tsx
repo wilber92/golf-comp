@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Golf Comp",
+  title: "The Scottish Classic",
   description: "Annual golf competition companion",
 };
 
