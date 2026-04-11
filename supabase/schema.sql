@@ -1,6 +1,15 @@
+-- Competitions
+create table competitions (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  status text not null default 'active',
+  created_at timestamptz not null default now()
+);
+
 -- Course
 create table course (
   id uuid primary key default gen_random_uuid(),
+  competition_id uuid not null references competitions(id) on delete cascade,
   name text not null default ''
 );
 
@@ -18,6 +27,7 @@ create table holes (
 -- Players
 create table players (
   id uuid primary key default gen_random_uuid(),
+  competition_id uuid not null references competitions(id) on delete cascade,
   name text not null,
   handicap numeric not null default 0
 );
@@ -25,6 +35,7 @@ create table players (
 -- Rounds
 create table rounds (
   id uuid primary key default gen_random_uuid(),
+  competition_id uuid not null references competitions(id) on delete cascade,
   name text not null,
   format text not null default 'singles_stableford',
   "order" int not null default 0
@@ -56,6 +67,7 @@ create table scores (
 );
 
 -- Enable Row Level Security but allow all reads (public) and all writes (via service key or anon with permissive policy)
+alter table competitions enable row level security;
 alter table course enable row level security;
 alter table holes enable row level security;
 alter table players enable row level security;
@@ -65,6 +77,7 @@ alter table pairing_players enable row level security;
 alter table scores enable row level security;
 
 -- Public read access for all tables
+create policy "Public read" on competitions for select using (true);
 create policy "Public read" on course for select using (true);
 create policy "Public read" on holes for select using (true);
 create policy "Public read" on players for select using (true);
@@ -74,6 +87,9 @@ create policy "Public read" on pairing_players for select using (true);
 create policy "Public read" on scores for select using (true);
 
 -- Anon write access (admin auth handled at API layer, not DB layer)
+create policy "Anon insert" on competitions for insert with check (true);
+create policy "Anon update" on competitions for update using (true);
+create policy "Anon delete" on competitions for delete using (true);
 create policy "Anon insert" on course for insert with check (true);
 create policy "Anon update" on course for update using (true);
 create policy "Anon insert" on holes for insert with check (true);
@@ -94,6 +110,3 @@ create policy "Anon delete" on pairing_players for delete using (true);
 create policy "Anon insert" on scores for insert with check (true);
 create policy "Anon update" on scores for update using (true);
 create policy "Anon delete" on scores for delete using (true);
-
--- Seed a single course row
-insert into course (name) values ('');
