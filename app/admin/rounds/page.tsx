@@ -235,13 +235,23 @@ export default function RoundsPage() {
       {/* Add round form */}
       <form onSubmit={handleAddRound} className="mb-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
         <div className="flex flex-col gap-3">
-          <input
-            type="text"
+          <select
             value={roundName}
             onChange={(e) => setRoundName(e.target.value)}
-            placeholder="Round name (e.g. Day 1 Morning)"
             className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900"
-          />
+          >
+            <option value="">Select round…</option>
+            {SCHEDULE.map((session) => {
+              const exists = rounds.some(
+                (r) => r.name.toLowerCase().trim() === session.name.toLowerCase().trim()
+              );
+              return (
+                <option key={session.name} value={session.name} disabled={exists}>
+                  {session.name}{exists ? " ✓" : ""}
+                </option>
+              );
+            })}
+          </select>
           <div className="flex flex-col sm:flex-row gap-2">
             <select
               value={roundCourseId}
