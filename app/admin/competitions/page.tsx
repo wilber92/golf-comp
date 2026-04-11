@@ -1,12 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useCompetition } from "@/app/admin/competition-context";
 import type { Competition } from "@/lib/types";
-import { setCompetitionId } from "@/lib/competition-cookie";
 
 export default function CompetitionsPage() {
+  const { switchCompetition, refreshCompetitions } = useCompetition();
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [name, setName] = useState("");
+  const [editingLimit, setEditingLimit] = useState<string | null>(null);
+  const [limitValue, setLimitValue] = useState("");
 
   async function loadCompetitions() {
     const res = await fetch("/api/admin/competitions");
@@ -28,6 +31,7 @@ export default function CompetitionsPage() {
     });
     setName("");
     loadCompetitions();
+    refreshCompetitions();
   }
 
   async function handleSetActive(id: string) {
@@ -36,8 +40,22 @@ export default function CompetitionsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status: "active" }),
     });
-    setCompetitionId(id);
+    switchCompetition(id);
     loadCompetitions();
+    refreshCompetitions();
+  }
+
+  async function handleSaveLimit(id: string) {
+    const limit = parseInt(limitValue);
+    if (isNaN(limit) || limit < 1) return;
+    await fetch("/api/admin/competitions", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, player_limit: limit }),
+    });
+    setEditingLimit(null);
+    loadCompetitions();
+    refreshCompetitions();
   }
 
   async function handleDelete(id: string) {
@@ -48,6 +66,7 @@ export default function CompetitionsPage() {
       body: JSON.stringify({ id }),
     });
     loadCompetitions();
+    refreshCompetitions();
   }
 
   return (
@@ -72,31 +91,71 @@ export default function CompetitionsPage() {
 
       <ul className="space-y-2">
         {competitions.map((comp) => (
-          <li key={comp.id} className="flex items-center gap-3 bg-white p-4 rounded-lg shadow-sm">
-            <span className="flex-1 text-gray-900 font-medium">{comp.name}</span>
-            <span
-              className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                comp.status === "active"
-                  ? "bg-green-100 text-green-700"
-                  : "bg-gray-100 text-gray-500"
-              }`}
-            >
-              {comp.status}
-            </span>
-            {comp.status !== "active" && (
-              <button
-                onClick={() => handleSetActive(comp.id)}
-                className="text-sm text-blue-600 font-medium"
+          <li key={comp.id} className="bg-white p-4 rounded-lg shadow-sm">
+            <div className="flex items-center gap-3">
+              <span className="flex-1 text-gray-900 font-medium">{comp.name}</span>
+              <span
+                className={`text-xs font-semibold px-2 py-1 rounded-full ${
+                  comp.status === "active"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-gray-100 text-gray-500"
+                }`}
               >
-                Set Active
+                {comp.status}
+              </span>
+              {comp.status !== "active" && (
+                <button
+                  onClick={() => handleSetActive(comp.id)}
+                  className="text-sm text-blue-600 font-medium"
+                >
+                  Set Active
+                </button>
+              )}
+              <button
+                onClick={() => handleDelete(comp.id)}
+                className="text-sm text-red-600"
+              >
+                Delete
               </button>
-            )}
-            <button
-              onClick={() => handleDelete(comp.id)}
-              className="text-sm text-red-600"
-            >
-              Delete
-            </button>
+            </div>
+            <div className="flex items-center gap-2 mt-2">
+              <span className="text-xs text-gray-500">Player limit:</span>
+              {editingLimit === comp.id ? (
+                <>
+                  <input
+                    type="number"
+                    value={limitValue}
+                    onChange={(e) => setLimitValue(e.target.value)}
+                    className="w-16 px-2 py-0.5 border border-gray-300 rounded text-sm text-gray-900"
+                    min={1}
+                    max={100}
+                    autoFocus
+                  />
+                  <button
+                    onClick={() => handleSaveLimit(comp.id)}
+                    className="text-xs text-green-600 font-medium"
+                  >
+                    Save
+                  </button>
+                  <button
+                    onClick={() => setEditingLimit(null)}
+                    className="text-xs text-gray-500"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm font-medium text-gray-700">{comp.player_limit}</span>
+                  <button
+                    onClick={() => { setEditingLimit(comp.id); setLimitValue(comp.player_limit.toString()); }}
+                    className="text-xs text-blue-600"
+                  >
+                    Edit
+                  </button>
+                </>
+              )}
+            </div>
           </li>
         ))}
       </ul>

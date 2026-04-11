@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getCompetitionId } from "@/lib/competition-cookie";
+import { useCompetition } from "@/app/admin/competition-context";
 import { front9, back9, roundTotal } from "@/lib/scoring";
 import type { Round, Player, Score } from "@/lib/types";
 
 export default function ScoresPage() {
+  const { competitionId: compId } = useCompetition();
   const [rounds, setRounds] = useState<Round[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
@@ -15,15 +16,17 @@ export default function ScoresPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const compId = getCompetitionId();
     if (!compId) return;
+    setSelectedRoundId(null);
+    setSelectedPlayerId(null);
+    setHoleScores(Array(18).fill(0));
     fetch(`/api/admin/rounds?competition_id=${compId}`).then((r) => r.json()).then((d) => {
       if (Array.isArray(d)) setRounds(d);
     });
     fetch(`/api/admin/players?competition_id=${compId}`).then((r) => r.json()).then((d) => {
       if (Array.isArray(d)) setPlayers(d);
     });
-  }, []);
+  }, [compId]);
 
   useEffect(() => {
     if (!selectedRoundId || !selectedPlayerId) return;

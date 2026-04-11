@@ -3,6 +3,7 @@ create table competitions (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   status text not null default 'active',
+  player_limit int not null default 16,
   created_at timestamptz not null default now()
 );
 

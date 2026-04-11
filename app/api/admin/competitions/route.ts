@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   const supabase = getSupabase();
-  const { id, name, status } = await request.json();
+  const { id, name, status, player_limit } = await request.json();
 
   // If setting to active, archive all others first
   if (status === "active") {
@@ -35,9 +35,10 @@ export async function PUT(request: NextRequest) {
       .neq("id", id);
   }
 
-  const updates: Record<string, string> = {};
+  const updates: Record<string, string | number> = {};
   if (name !== undefined) updates.name = name;
   if (status !== undefined) updates.status = status;
+  if (player_limit !== undefined) updates.player_limit = player_limit;
 
   const { data, error } = await supabase
     .from("competitions")

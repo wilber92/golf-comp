@@ -2,6 +2,7 @@ export type Competition = {
   id: string;
   name: string;
   status: string;
+  player_limit: number;
   created_at: string;
 };
 

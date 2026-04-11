@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getCompetitionId } from "@/lib/competition-cookie";
+import { useCompetition } from "@/app/admin/competition-context";
 import type { Player, Competition } from "@/lib/types";
 
 export default function PlayersPage() {
+  const { competitionId: compId, competitions } = useCompetition();
+  const playerLimit = competitions.find((c) => c.id === compId)?.player_limit ?? 16;
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
   const [handicap, setHandicap] = useState("");
@@ -16,7 +18,6 @@ export default function PlayersPage() {
   const [copying, setCopying] = useState(false);
 
   async function loadPlayers() {
-    const compId = getCompetitionId();
     if (!compId) return;
     const res = await fetch(`/api/admin/players?competition_id=${compId}`);
     const data = await res.json();
@@ -25,20 +26,12 @@ export default function PlayersPage() {
 
   useEffect(() => {
     loadPlayers();
-    const compId = getCompetitionId();
-    fetch("/api/admin/competitions")
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setOtherCompetitions(data.filter((c: Competition) => c.id !== compId));
-        }
-      });
-  }, []);
+    setOtherCompetitions(competitions.filter((c: Competition) => c.id !== compId));
+  }, [compId, competitions]);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    const compId = getCompetitionId();
     if (!compId) return;
     await fetch("/api/admin/players", {
       method: "POST",
@@ -71,7 +64,6 @@ export default function PlayersPage() {
   }
 
   async function handleCopyPlayers() {
-    const compId = getCompetitionId();
     if (!compId || !copyFromId) return;
     setCopying(true);
     await fetch("/api/admin/players/copy", {
@@ -92,7 +84,7 @@ export default function PlayersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Players ({players.length}/16)</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Players ({players.length}/{playerLimit})</h1>
 
       <form onSubmit={handleAdd} className="flex gap-2 mb-6">
         <input

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getCompetitionId } from "@/lib/competition-cookie";
+import { useCompetition } from "@/app/admin/competition-context";
 
 type HoleRow = {
   hole_number: number;
@@ -20,14 +20,16 @@ function emptyHoles(): HoleRow[] {
 }
 
 export default function CoursePage() {
+  const { competitionId: compId } = useCompetition();
   const [courseName, setCourseName] = useState("");
   const [holes, setHoles] = useState<HoleRow[]>(emptyHoles());
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const compId = getCompetitionId();
     if (!compId) return;
+    setCourseName("");
+    setHoles(emptyHoles());
 
     fetch(`/api/admin/course?competition_id=${compId}`)
       .then((r) => r.json())
@@ -54,7 +56,7 @@ export default function CoursePage() {
           setHoles(mapped);
         }
       });
-  }, []);
+  }, [compId]);
 
   function updateHole(index: number, field: keyof HoleRow, value: string) {
     setHoles((prev) => {
@@ -69,7 +71,6 @@ export default function CoursePage() {
   }
 
   async function handleSave() {
-    const compId = getCompetitionId();
     if (!compId) return;
     setSaving(true);
     setMessage("");
