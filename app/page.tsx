@@ -113,6 +113,21 @@ export default async function HomePage() {
     return match?.slope_rating ?? null;
   }
 
+  // Find the round that corresponds to a schedule session (matched by name)
+  function roundForSession(sessionName: string): Round | undefined {
+    return rounds.find((r) => r.name.toLowerCase().trim() === sessionName.toLowerCase().trim());
+  }
+
+  function holeRangeLabel(round: Round): string {
+    const s = round.hole_start;
+    const e = round.hole_end;
+    if (s === null || e === null) return "";
+    if (s === 1 && e === 9) return "Front 9";
+    if (s === 10 && e === 18) return "Back 9";
+    if (s === 1 && e === 18) return "Full 18";
+    return `H${s}–${e}`;
+  }
+
   // Check if schedule is usable (at least some players have draw numbers)
   const hasDrawNumbers = players.some((p) => p.draw_number != null);
 
@@ -230,8 +245,14 @@ export default async function HomePage() {
 
             <div className="space-y-8">
               {SCHEDULE.map((session) => {
-                const slope = slopeForVenue(session.venueName);
+                const matchedRound = roundForSession(session.name);
+                const matchedCourse = matchedRound?.course_id
+                  ? courses.find((c) => c.id === matchedRound.course_id)
+                  : null;
+                const slope = matchedCourse?.slope_rating ?? slopeForVenue(session.venueName);
                 const hasSlope = slope != null;
+                const venueDisplay = matchedCourse?.name ?? session.venueName;
+                const holesDisplay = matchedRound ? holeRangeLabel(matchedRound) : null;
 
                 return (
                   <div key={session.name}>
@@ -239,7 +260,8 @@ export default async function HomePage() {
                     <div className="flex items-baseline gap-3 mb-3">
                       <h3 className="text-base font-bold text-white">{session.name}</h3>
                       <span className="text-sm text-white/50">
-                        {session.venueName}
+                        {venueDisplay}
+                        {holesDisplay && ` · ${holesDisplay}`}
                         {hasSlope ? ` · Slope ${slope}` : " · slope TBC"}
                       </span>
                     </div>
