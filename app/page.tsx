@@ -119,7 +119,12 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-800 via-emerald-700 to-emerald-600">
-      <main className="max-w-4xl mx-auto px-4 py-10 space-y-10">
+      <div className="flex justify-end px-4 pt-3">
+        <Link href="/admin" className="text-xs text-white/40 hover:text-white/70 transition-colors">
+          Admin
+        </Link>
+      </div>
+      <main className="max-w-4xl mx-auto px-4 py-6 space-y-10">
         {/* Header */}
         <div className="text-center pt-2 pb-2 space-y-1">
           <p className="text-xs font-semibold uppercase tracking-widest text-white/55">
@@ -229,12 +234,6 @@ export default async function HomePage() {
           })}
         </section>
 
-        {/* Admin link */}
-        <footer className="text-center pb-6">
-          <Link href="/admin" className="text-xs text-white/30 hover:text-white/60 transition-colors">
-            Admin
-          </Link>
-        </footer>
       </main>
     </div>
   );

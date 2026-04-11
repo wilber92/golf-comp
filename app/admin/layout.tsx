@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CompetitionProvider, useCompetition } from "./competition-context";
 
 const navItems = [
+  { href: "/", label: "Home" },
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/competitions", label: "Competitions" },
   { href: "/admin/course", label: "Course" },
