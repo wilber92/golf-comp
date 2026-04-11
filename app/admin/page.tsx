@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 const sections = [
+  { href: "/admin/competitions", title: "Competitions", description: "Create and manage competitions", icon: "🏆" },
   { href: "/admin/course", title: "Course", description: "Set course name and hole details", icon: "⛳" },
-  { href: "/admin/players", title: "Players", description: "Add and manage the 16 players", icon: "👥" },
+  { href: "/admin/players", title: "Players", description: "Add and manage players", icon: "👥" },
   { href: "/admin/rounds", title: "Rounds", description: "Create rounds and set up pairings", icon: "📋" },
   { href: "/admin/scores", title: "Scores", description: "Enter stableford scores per round", icon: "📊" },
 ];
