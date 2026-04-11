@@ -2,7 +2,9 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase-server";
 import { front9, back9, roundTotal } from "@/lib/scoring";
-import type { Round, Player, Score, Competition } from "@/lib/types";
+import { SCHEDULE } from "@/lib/schedule-template";
+import { calcAdjustedHandicap } from "@/lib/handicap";
+import type { Round, Player, Score, Course } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,6 @@ type PairingPlayerRow = {
 async function getData() {
   const supabase = getSupabase();
 
-  // Find the active competition
   const { data: competition } = await supabase
     .from("competitions")
     .select("*")
@@ -29,33 +30,27 @@ async function getData() {
     .maybeSingle();
 
   if (!competition) {
-    return { competition: null, course: null, players: [], rounds: [], pairings: [], pairingPlayers: [], scores: [] };
+    return { competition: null, courses: [], players: [], rounds: [], pairings: [], pairingPlayers: [], scores: [] };
   }
 
-  const { data: course } = await supabase
-    .from("course")
-    .select("*")
-    .eq("competition_id", competition.id)
-    .maybeSingle();
-
   const [
+    { data: courses },
     { data: players },
     { data: rounds },
     { data: scores },
   ] = await Promise.all([
+    supabase.from("course").select("*").eq("competition_id", competition.id).order("name"),
     supabase.from("players").select("*").eq("competition_id", competition.id).order("name"),
     supabase.from("rounds").select("*").eq("competition_id", competition.id).order("order"),
     supabase.from("scores").select("*").order("hole_number"),
   ]);
 
-  // Filter scores to only include players/rounds from this competition
   const playerIds = (players || []).map((p: Player) => p.id);
   const roundIds = (rounds || []).map((r: Round) => r.id);
   const filteredScores = (scores || []).filter(
     (s: Score) => playerIds.includes(s.player_id) && roundIds.includes(s.round_id)
   );
 
-  // Get pairings for these rounds
   let allPairings: PairingRow[] = [];
   let allPairingPlayers: PairingPlayerRow[] = [];
   if (roundIds.length > 0) {
@@ -78,7 +73,7 @@ async function getData() {
 
   return {
     competition,
-    course,
+    courses: (courses || []) as Course[],
     players: (players || []) as Player[],
     rounds: (rounds || []) as Round[],
     pairings: allPairings,
@@ -88,7 +83,7 @@ async function getData() {
 }
 
 export default async function HomePage() {
-  const { competition, course, players, rounds, pairings, pairingPlayers, scores } = await getData();
+  const { competition, courses, players, rounds, pairings, pairingPlayers, scores } = await getData();
 
   if (!competition) {
     return (
@@ -104,6 +99,22 @@ export default async function HomePage() {
   function playerName(id: string) {
     return players.find((p) => p.id === id)?.name ?? "Unknown";
   }
+
+  // Build a draw-number → player map for the schedule
+  const playerByDraw = new Map<number, Player>();
+  for (const p of players) {
+    if (p.draw_number != null) playerByDraw.set(p.draw_number, p);
+  }
+
+  // Find slope rating for a venue name (case-insensitive partial match)
+  function slopeForVenue(venueName: string): number | null {
+    const lower = venueName.toLowerCase();
+    const match = courses.find((c) => c.name.toLowerCase().includes(lower) || lower.includes(c.name.toLowerCase()));
+    return match?.slope_rating ?? null;
+  }
+
+  // Check if schedule is usable (at least some players have draw numbers)
+  const hasDrawNumbers = players.some((p) => p.draw_number != null);
 
   const leaderboard = players.map((player) => {
     const playerScores = scores.filter((s) => s.player_id === player.id);
@@ -205,42 +216,163 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Pairings */}
-        <section className="space-y-6">
-          {rounds.map((round) => {
-            const roundPairings = pairings.filter((p) => p.round_id === round.id);
-            if (roundPairings.length === 0) return null;
-            return (
-              <div key={round.id}>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white/70 mb-3">
-                  {round.name}
-                </h2>
-                <div className="space-y-2">
-                  {roundPairings.map((pairing) => {
-                    const playerIds = pairingPlayers
-                      .filter((pp) => pp.pairing_id === pairing.id)
-                      .map((pp) => pp.player_id);
-                    return (
-                      <div
-                        key={pairing.id}
-                        className="bg-white/[0.12] border border-white/[0.15] rounded-xl px-4 py-3"
-                      >
-                        <div className="text-xs text-white/40 mb-1">
-                          Group {pairing.group_number}
-                          {pairing.tee_time && <span className="ml-2">{pairing.tee_time}</span>}
-                        </div>
-                        <div className="text-white/85 font-medium">
-                          {playerIds.map((id) => playerName(id)).join(", ")}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </section>
+        {/* Pairing Schedule */}
+        {hasDrawNumbers && (
+          <section>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-white/70 mb-1">
+              Pairing Schedule
+            </h2>
+            <p className="text-xs text-white/45 mb-5">
+              Adjusted HCs shown in brackets — 85% of handicap
+              {courses.some((c) => c.slope_rating) ? " with slope applied" : " (slope not yet set)"}
+              . * = no slope rating set for that venue.
+            </p>
 
+            <div className="space-y-8">
+              {SCHEDULE.map((session) => {
+                const slope = slopeForVenue(session.venueName);
+                const hasSlope = slope != null;
+
+                return (
+                  <div key={session.name}>
+                    {/* Session header */}
+                    <div className="flex items-baseline gap-3 mb-3">
+                      <h3 className="text-base font-bold text-white">{session.name}</h3>
+                      <span className="text-sm text-white/50">
+                        {session.venueName}
+                        {hasSlope ? ` · Slope ${slope}` : " · slope TBC"}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {session.segments.map((seg) => {
+                        const holeLabel =
+                          seg.holeStart === seg.holeEnd
+                            ? `Hole ${seg.holeStart}`
+                            : `Holes ${seg.holeStart}–${seg.holeEnd}`;
+
+                        return (
+                          <div
+                            key={`${session.name}-${seg.holeStart}`}
+                            className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden"
+                          >
+                            <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]">
+                              <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                                {holeLabel}
+                              </span>
+                            </div>
+                            <div className="divide-y divide-white/[0.08]">
+                              {seg.matches.map((match, mi) => {
+                                const p1 = playerByDraw.get(match.team1[0]);
+                                const p2 = playerByDraw.get(match.team1[1]);
+                                const p3 = playerByDraw.get(match.team2[0]);
+                                const p4 = playerByDraw.get(match.team2[1]);
+
+                                // Skip matches where none of the players have been assigned yet
+                                if (!p1 && !p2 && !p3 && !p4) return null;
+
+                                function playerChip(
+                                  draw: number,
+                                  player: Player | undefined
+                                ) {
+                                  if (!player) {
+                                    return (
+                                      <span className="text-white/30 italic text-sm">
+                                        Draw {draw} (TBA)
+                                      </span>
+                                    );
+                                  }
+                                  const adjHC = calcAdjustedHandicap(
+                                    player.handicap,
+                                    session.format,
+                                    slope
+                                  );
+                                  const slopeNote = !hasSlope ? "*" : "";
+                                  return (
+                                    <span className="flex items-baseline gap-1.5">
+                                      <span className="text-white/85 font-medium text-sm">
+                                        {player.name}
+                                      </span>
+                                      <span className="text-white/40 text-xs">
+                                        [{adjHC}{slopeNote}]
+                                      </span>
+                                    </span>
+                                  );
+                                }
+
+                                return (
+                                  <div
+                                    key={mi}
+                                    className="px-4 py-3 flex items-center gap-3 flex-wrap"
+                                  >
+                                    {/* Team 1 */}
+                                    <div className="flex flex-col gap-0.5 min-w-0">
+                                      {playerChip(match.team1[0], p1)}
+                                      {playerChip(match.team1[1], p2)}
+                                    </div>
+
+                                    {/* vs divider */}
+                                    <div className="text-white/30 text-xs font-bold px-1 shrink-0">
+                                      vs
+                                    </div>
+
+                                    {/* Team 2 */}
+                                    <div className="flex flex-col gap-0.5 min-w-0">
+                                      {playerChip(match.team2[0], p3)}
+                                      {playerChip(match.team2[1], p4)}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Manual pairings (rounds with manually-entered groups) */}
+        {rounds.some((r) => pairings.some((p) => p.round_id === r.id)) && (
+          <section className="space-y-6">
+            {rounds.map((round) => {
+              const roundPairings = pairings.filter((p) => p.round_id === round.id);
+              if (roundPairings.length === 0) return null;
+              return (
+                <div key={round.id}>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-white/70 mb-3">
+                    {round.name}
+                  </h2>
+                  <div className="space-y-2">
+                    {roundPairings.map((pairing) => {
+                      const pids = pairingPlayers
+                        .filter((pp) => pp.pairing_id === pairing.id)
+                        .map((pp) => pp.player_id);
+                      return (
+                        <div
+                          key={pairing.id}
+                          className="bg-white/[0.12] border border-white/[0.15] rounded-xl px-4 py-3"
+                        >
+                          <div className="text-xs text-white/40 mb-1">
+                            Group {pairing.group_number}
+                            {pairing.tee_time && <span className="ml-2">{pairing.tee_time}</span>}
+                          </div>
+                          <div className="text-white/85 font-medium">
+                            {pids.map((id) => playerName(id)).join(", ")}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
       </main>
     </div>
   );

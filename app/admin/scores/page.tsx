@@ -45,10 +45,10 @@ export default function ScoresPage() {
       });
   }, [selectedRoundId, selectedPlayerId]);
 
-  function updateScore(index: number, value: string) {
+  function updateScore(index: number, value: number) {
     setHoleScores((prev) => {
       const updated = [...prev];
-      updated[index] = parseInt(value) || 0;
+      updated[index] = value;
       return updated;
     });
   }
@@ -89,7 +89,8 @@ export default function ScoresPage() {
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Enter Scores</h1>
 
-      <div className="flex gap-3 mb-6">
+      {/* Round + player selectors — stacked on mobile */}
+      <div className="flex flex-col gap-3 mb-6">
         <select
           value={selectedRoundId || ""}
           onChange={(e) => {
@@ -98,7 +99,7 @@ export default function ScoresPage() {
             setHoleScores(Array(18).fill(0));
             setMessage("");
           }}
-          className="px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900"
         >
           <option value="">Select round...</option>
           {rounds.map((r) => (
@@ -112,7 +113,7 @@ export default function ScoresPage() {
             setSelectedPlayerId(e.target.value || null);
             setMessage("");
           }}
-          className="px-4 py-2 border border-gray-300 rounded-lg text-gray-900"
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-900"
           disabled={!selectedRoundId}
         >
           <option value="">Select player...</option>
@@ -124,63 +125,72 @@ export default function ScoresPage() {
 
       {selectedRoundId && selectedPlayerId && (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-600">
-                  <th className="py-2 pr-3">Hole</th>
-                  <th className="py-2">Points</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holeScores.map((score, i) => (
-                  <tr
-                    key={i}
-                    className={i === 8 ? "border-b-2 border-gray-300" : ""}
+          {/* Score entry — stepper buttons for easy mobile tapping */}
+          <div className="bg-white rounded-lg shadow-sm overflow-hidden mb-4">
+            {holeScores.map((score, i) => (
+              <div
+                key={i}
+                className={`flex items-center justify-between px-4 py-3 ${
+                  i % 2 === 0 ? "bg-white" : "bg-gray-50"
+                } ${i === 8 ? "border-b-4 border-emerald-200" : "border-b border-gray-100"}`}
+              >
+                <span className="text-base font-semibold text-gray-700 w-16">
+                  Hole {i + 1}
+                </span>
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => updateScore(i, Math.max(0, score - 1))}
+                    className="w-11 h-11 rounded-full bg-gray-200 text-gray-800 text-2xl font-bold flex items-center justify-center active:bg-gray-300 select-none"
                   >
-                    <td className="py-1 pr-3 font-medium text-gray-900">{i + 1}</td>
-                    <td className="py-1">
-                      <input
-                        type="number"
-                        value={score}
-                        onChange={(e) => updateScore(i, e.target.value)}
-                        className="w-20 px-2 py-1 border border-gray-300 rounded text-gray-900"
-                        min={0}
-                        max={6}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    −
+                  </button>
+                  <span className="w-7 text-center text-xl font-bold text-gray-900 tabular-nums">
+                    {score}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateScore(i, Math.min(6, score + 1))}
+                    className="w-11 h-11 rounded-full bg-emerald-600 text-white text-2xl font-bold flex items-center justify-center active:bg-emerald-700 select-none"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
 
-          <div className="mt-4 bg-white p-4 rounded-lg shadow-sm">
-            <div className="flex gap-6 text-sm">
+          {/* Score summary */}
+          <div className="bg-white p-4 rounded-lg shadow-sm mb-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
               <div>
-                <span className="text-gray-500">Front 9:</span>{" "}
-                <span className="font-bold text-gray-900">{front9(scoreObjects)}</span>
+                <div className="text-xs text-gray-500 mb-0.5">Front 9</div>
+                <div className="text-2xl font-bold text-gray-900">{front9(scoreObjects)}</div>
               </div>
               <div>
-                <span className="text-gray-500">Back 9:</span>{" "}
-                <span className="font-bold text-gray-900">{back9(scoreObjects)}</span>
+                <div className="text-xs text-gray-500 mb-0.5">Back 9</div>
+                <div className="text-2xl font-bold text-gray-900">{back9(scoreObjects)}</div>
               </div>
               <div>
-                <span className="text-gray-500">Total:</span>{" "}
-                <span className="font-bold text-gray-900">{roundTotal(scoreObjects)}</span>
+                <div className="text-xs text-gray-500 mb-0.5">Total</div>
+                <div className="text-2xl font-bold text-emerald-700">{roundTotal(scoreObjects)}</div>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-6 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 disabled:opacity-50"
+              className="w-full sm:w-auto px-8 py-3.5 bg-green-600 text-white rounded-lg font-semibold text-base hover:bg-green-700 active:bg-green-800 disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Scores"}
             </button>
-            {message && <span className="text-sm text-gray-600">{message}</span>}
+            {message && (
+              <span className={`text-sm font-medium text-center sm:text-left ${message === "Saved!" ? "text-green-600" : "text-red-600"}`}>
+                {message}
+              </span>
+            )}
           </div>
         </>
       )}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase-server";
 
+// GET all courses/venues for a competition
 export async function GET(request: NextRequest) {
   const supabase = getSupabase();
   const competitionId = request.nextUrl.searchParams.get("competition_id");
@@ -10,38 +11,49 @@ export async function GET(request: NextRequest) {
     .from("course")
     .select("*")
     .eq("competition_id", competitionId)
-    .maybeSingle();
+    .order("name");
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data ?? []);
+}
+
+// POST — create a new course/venue
+export async function POST(request: NextRequest) {
+  const supabase = getSupabase();
+  const { competition_id, name, slope_rating, course_rating } = await request.json();
+
+  const { data, error } = await supabase
+    .from("course")
+    .insert({ competition_id, name, slope_rating: slope_rating ?? null, course_rating: course_rating ?? null })
+    .select()
+    .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json(data);
 }
 
-export async function POST(request: NextRequest) {
+// PUT — update an existing course/venue by id
+export async function PUT(request: NextRequest) {
   const supabase = getSupabase();
-  const { competition_id, name } = await request.json();
+  const { id, name, slope_rating, course_rating } = await request.json();
 
-  const { data: existing } = await supabase
+  const { data, error } = await supabase
     .from("course")
-    .select("id")
-    .eq("competition_id", competition_id)
-    .maybeSingle();
+    .update({ name, slope_rating: slope_rating ?? null, course_rating: course_rating ?? null })
+    .eq("id", id)
+    .select()
+    .single();
 
-  if (existing) {
-    const { data, error } = await supabase
-      .from("course")
-      .update({ name })
-      .eq("id", existing.id)
-      .select()
-      .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json(data);
-  } else {
-    const { data, error } = await supabase
-      .from("course")
-      .insert({ competition_id, name })
-      .select()
-      .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json(data);
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
+}
+
+// DELETE — remove a course/venue by id
+export async function DELETE(request: NextRequest) {
+  const supabase = getSupabase();
+  const { id } = await request.json();
+
+  const { error } = await supabase.from("course").delete().eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ success: true });
 }
