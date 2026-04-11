@@ -208,8 +208,41 @@ export default function ScoresPage() {
     setPublishing(false);
   }
 
-  const pairedIds = new Set(pairings.flatMap((p) => p.player_ids));
-  const unpaired = pairings.length === 0 ? players : players.filter((p) => !pairedIds.has(p.id));
+  // Build display groups: DB pairings → draw-number groups of 4 → flat list
+  const groups: Array<{ label: string; players: Player[] }> = (() => {
+    if (pairings.length > 0) {
+      const result: Array<{ label: string; players: Player[] }> = [];
+      const pairedIds = new Set<string>();
+      for (const pairing of pairings) {
+        const gp = pairing.player_ids
+          .map((id) => players.find((p) => p.id === id))
+          .filter(Boolean) as Player[];
+        if (gp.length > 0) {
+          result.push({ label: `Group ${pairing.group_number}`, players: gp });
+          gp.forEach((p) => pairedIds.add(p.id));
+        }
+      }
+      const leftover = players.filter((p) => !pairedIds.has(p.id));
+      if (leftover.length > 0) result.push({ label: "Unassigned", players: leftover });
+      if (result.length > 0) return result;
+    }
+
+    // Fall back to draw-number groups of 4
+    const withDraw = [...players]
+      .filter((p) => p.draw_number != null)
+      .sort((a, b) => (a.draw_number ?? 0) - (b.draw_number ?? 0));
+    const withoutDraw = players.filter((p) => p.draw_number == null);
+    if (withDraw.length > 0) {
+      const result: Array<{ label: string; players: Player[] }> = [];
+      for (let i = 0; i < withDraw.length; i += 4) {
+        result.push({ label: `Group ${Math.floor(i / 4) + 1}`, players: withDraw.slice(i, i + 4) });
+      }
+      if (withoutDraw.length > 0) result.push({ label: "Unassigned", players: withoutDraw });
+      return result;
+    }
+
+    return players.length > 0 ? [{ label: "", players }] : [];
+  })();
 
   return (
     <div>
@@ -272,49 +305,16 @@ export default function ScoresPage() {
 
       {selectedRoundId && (
         <div className="space-y-4">
-          {pairings.map((pairing) => {
-            const groupPlayers = pairing.player_ids
-              .map((id) => players.find((p) => p.id === id))
-              .filter(Boolean) as Player[];
-            if (groupPlayers.length === 0) return null;
-            return (
-              <div key={pairing.id} className="bg-white rounded-lg shadow-sm overflow-hidden">
+          {groups.map((group, i) => (
+            <div key={i} className="bg-white rounded-lg shadow-sm overflow-hidden">
+              {group.label && (
                 <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Group {pairing.group_number}
-                    {pairing.tee_time && (
-                      <span className="ml-2 font-normal text-gray-400">
-                        {pairing.tee_time}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                {groupPlayers.map((player) => (
-                  <PlayerRow
-                    key={player.id}
-                    player={player}
-                    scores={scores}
-                    saving={saving}
-                    saved={saved}
-                    hasBack9={hasBack9}
-                    onUpdate={updateScore}
-                    onSave={savePlayer}
-                  />
-                ))}
-              </div>
-            );
-          })}
-
-          {unpaired.length > 0 && (
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              {pairings.length > 0 && (
-                <div className="px-4 py-2 bg-gray-50 border-b border-gray-200">
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Unassigned
+                    {group.label}
                   </span>
                 </div>
               )}
-              {unpaired.map((player) => (
+              {group.players.map((player) => (
                 <PlayerRow
                   key={player.id}
                   player={player}
@@ -327,7 +327,7 @@ export default function ScoresPage() {
                 />
               ))}
             </div>
-          )}
+          ))}
         </div>
       )}
     </div>
