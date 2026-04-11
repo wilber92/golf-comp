@@ -15,6 +15,8 @@ export type SegmentMatch = {
 export type SessionSegment = {
   holeStart: number;
   holeEnd: number;
+  /** If true, this segment is played as singles — render a Singles label, not pair matchups */
+  isSingles?: boolean;
   matches: SegmentMatch[];
 };
 
@@ -72,11 +74,11 @@ export const SCHEDULE: ScheduleSession[] = [
           { team1: [13, 16], team2: [14, 15] },
         ],
       },
+      { holeStart: 10, holeEnd: 18, isSingles: true, matches: [] },
     ],
   },
 
   // ── Day 1, Afternoon at Hunt ──────────────────────────────────────────────
-  // Holes 7–9 pairings continue through holes 10–18 (same groups, back 9)
   {
     name: "Day 1 Afternoon",
     venueName: "Hunt",
@@ -105,9 +107,8 @@ export const SCHEDULE: ScheduleSession[] = [
         ],
       },
       {
-        // Same groups stay together for holes 7–18
         holeStart: 7,
-        holeEnd: 18,
+        holeEnd: 9,
         matches: [
           { team1: [1, 13], team2: [5, 9] },
           { team1: [2, 14], team2: [6, 10] },
@@ -115,6 +116,7 @@ export const SCHEDULE: ScheduleSession[] = [
           { team1: [4, 16], team2: [8, 12] },
         ],
       },
+      { holeStart: 10, holeEnd: 18, isSingles: true, matches: [] },
     ],
   },
 
@@ -156,6 +158,7 @@ export const SCHEDULE: ScheduleSession[] = [
           { team1: [4, 13], team2: [7, 10] },
         ],
       },
+      { holeStart: 10, holeEnd: 18, isSingles: true, matches: [] },
     ],
   },
 
@@ -189,7 +192,7 @@ export const SCHEDULE: ScheduleSession[] = [
       },
       {
         holeStart: 7,
-        holeEnd: 18,
+        holeEnd: 9,
         matches: [
           { team1: [1, 14], team2: [7, 12] },
           { team1: [2, 13], team2: [8, 11] },
@@ -197,6 +200,7 @@ export const SCHEDULE: ScheduleSession[] = [
           { team1: [4, 15], team2: [6, 9] },
         ],
       },
+      { holeStart: 10, holeEnd: 18, isSingles: true, matches: [] },
     ],
   },
 
@@ -230,7 +234,7 @@ export const SCHEDULE: ScheduleSession[] = [
       },
       {
         holeStart: 7,
-        holeEnd: 18,
+        holeEnd: 9,
         matches: [
           { team1: [1, 15], team2: [8, 10] },
           { team1: [2, 16], team2: [7, 9] },
@@ -238,6 +242,7 @@ export const SCHEDULE: ScheduleSession[] = [
           { team1: [4, 14], team2: [5, 11] },
         ],
       },
+      { holeStart: 10, holeEnd: 18, isSingles: true, matches: [] },
     ],
   },
 ];

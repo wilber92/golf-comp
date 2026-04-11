@@ -238,7 +238,7 @@ export default async function HomePage() {
               Pairing Schedule
             </h2>
             <p className="text-xs text-white/45 mb-5">
-              Adjusted HCs shown in brackets — 85% of handicap
+              Adjusted HCs shown in brackets — 85% of handicap (pairs) / 95% (singles)
               {courses.some((c) => c.slope_rating) ? " with slope applied" : " (slope not yet set)"}
               . * = no slope rating set for that venue.
             </p>
@@ -272,6 +272,27 @@ export default async function HomePage() {
                           seg.holeStart === seg.holeEnd
                             ? `Hole ${seg.holeStart}`
                             : `Holes ${seg.holeStart}–${seg.holeEnd}`;
+
+                        // Back 9 — singles, no individual matchups to show
+                        if (seg.isSingles) {
+                          return (
+                            <div
+                              key={`${session.name}-${seg.holeStart}`}
+                              className="bg-white/[0.10] border border-white/[0.12] rounded-xl overflow-hidden"
+                            >
+                              <div className="px-4 py-2 bg-white/[0.07] border-b border-white/[0.10]">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                                  {holeLabel}
+                                </span>
+                              </div>
+                              <div className="px-4 py-3">
+                                <span className="text-sm font-semibold text-white/50 uppercase tracking-wider">
+                                  Singles
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        }
 
                         return (
                           <div
