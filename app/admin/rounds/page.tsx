@@ -152,6 +152,36 @@ export default function RoundsPage() {
     setTimeout(() => setRoundSaved(false), 2000);
   }
 
+  async function moveRound(round: Round, direction: "up" | "down") {
+    const sorted = [...rounds].sort((a, b) => a.order - b.order);
+    const idx = sorted.findIndex((r) => r.id === round.id);
+    const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= sorted.length) return;
+    const other = sorted[swapIdx];
+    const newOrder = other.order;
+    const otherOrder = round.order;
+    // Optimistic update
+    setRounds((prev) =>
+      prev.map((r) => {
+        if (r.id === round.id) return { ...r, order: newOrder };
+        if (r.id === other.id) return { ...r, order: otherOrder };
+        return r;
+      })
+    );
+    await Promise.all([
+      fetch("/api/admin/rounds", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: round.id, name: round.name, format: round.format, order: newOrder, hole_start: round.hole_start, hole_end: round.hole_end, course_id: round.course_id ?? null }),
+      }),
+      fetch("/api/admin/rounds", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: other.id, name: other.name, format: other.format, order: otherOrder, hole_start: other.hole_start, hole_end: other.hole_end, course_id: other.course_id ?? null }),
+      }),
+    ]);
+  }
+
   async function handleGeneratePairings() {
     if (!selectedRoundId) return;
     const session = SCHEDULE[selectedSessionIndex];
@@ -335,9 +365,35 @@ export default function RoundsPage() {
           <div className="mb-5 bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
             <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-b border-gray-200">
               <h2 className="font-semibold text-gray-900">{selectedRound.name}</h2>
-              {roundSaved && (
-                <span className="text-xs font-medium text-green-600">Saved ✓</span>
-              )}
+              <div className="flex items-center gap-2">
+                {roundSaved && (
+                  <span className="text-xs font-medium text-green-600">Saved ✓</span>
+                )}
+                {(() => {
+                  const sorted = [...rounds].sort((a, b) => a.order - b.order);
+                  const idx = sorted.findIndex((r) => r.id === selectedRound.id);
+                  return (
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => moveRound(selectedRound, "up")}
+                        disabled={idx === 0}
+                        className="p-1.5 rounded text-gray-500 hover:bg-gray-200 active:bg-gray-300 disabled:opacity-30"
+                        title="Move up"
+                      >
+                        ▲
+                      </button>
+                      <button
+                        onClick={() => moveRound(selectedRound, "down")}
+                        disabled={idx === sorted.length - 1}
+                        className="p-1.5 rounded text-gray-500 hover:bg-gray-200 active:bg-gray-300 disabled:opacity-30"
+                        title="Move down"
+                      >
+                        ▼
+                      </button>
+                    </div>
+                  );
+                })()}
+              </div>
             </div>
             <div className="p-4 flex flex-col gap-3">
               <div>
