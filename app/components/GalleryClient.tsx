@@ -2,22 +2,13 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import type { Competition, Photo, Video } from "@/lib/types";
+import type { Competition, Photo } from "@/lib/types";
 import { UploadModal } from "./UploadModal";
 
 type Props = {
   competitions: Competition[];
   initialPhotos: Photo[];
-  initialVideos: Video[];
 };
-
-function toEmbedUrl(url: string): string | null {
-  const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
-  if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
-  return url;
-}
 
 const CATEGORY_LABELS: Record<string, string> = {
   all: "All",
@@ -27,12 +18,10 @@ const CATEGORY_LABELS: Record<string, string> = {
   scorecard: "Scorecard",
 };
 
-export function GalleryClient({ competitions, initialPhotos, initialVideos }: Props) {
+export function GalleryClient({ competitions, initialPhotos }: Props) {
   const [selectedCompId, setSelectedCompId] = useState<string | null>(null);
-  const [mediaTab, setMediaTab] = useState<"photos" | "videos">("photos");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
-  const [videos] = useState<Video[]>(initialVideos);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -42,11 +31,6 @@ export function GalleryClient({ competitions, initialPhotos, initialVideos }: Pr
     if (categoryFilter !== "all") list = list.filter((p) => p.category === categoryFilter);
     return list;
   }, [photos, selectedCompId, categoryFilter]);
-
-  const filteredVideos = useMemo(() => {
-    if (selectedCompId) return videos.filter((v) => v.competition_id === selectedCompId);
-    return videos;
-  }, [videos, selectedCompId]);
 
   const activeCategories = useMemo(() => {
     const relevantPhotos = selectedCompId
@@ -59,7 +43,6 @@ export function GalleryClient({ competitions, initialPhotos, initialVideos }: Pr
   function handleUploaded(photo: Photo) {
     setPhotos((prev) => [photo, ...prev]);
     setUploadOpen(false);
-    setMediaTab("photos");
   }
 
   return (
@@ -85,7 +68,7 @@ export function GalleryClient({ competitions, initialPhotos, initialVideos }: Pr
           </div>
         </div>
 
-        <p className="text-white/60 text-sm text-center">Photos &amp; videos from the lads</p>
+        <p className="text-white/60 text-sm text-center">Photos from the lads</p>
       </div>
 
       {/* Competition tabs */}
@@ -119,27 +102,12 @@ export function GalleryClient({ competitions, initialPhotos, initialVideos }: Pr
         </div>
       )}
 
-      {/* Photos / Videos tabs + Upload button */}
+      {/* Upload button + count */}
       <div className="px-4 max-w-5xl mx-auto mt-3">
         <div className="flex items-center justify-between">
-          <div className="flex gap-1 bg-white/10 rounded-lg p-1">
-            <button
-              onClick={() => setMediaTab("photos")}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                mediaTab === "photos" ? "bg-white text-emerald-800" : "text-white hover:bg-white/10"
-              }`}
-            >
-              Photos{filteredPhotos.length > 0 && ` (${filteredPhotos.length})`}
-            </button>
-            <button
-              onClick={() => setMediaTab("videos")}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                mediaTab === "videos" ? "bg-white text-emerald-800" : "text-white hover:bg-white/10"
-              }`}
-            >
-              Videos{filteredVideos.length > 0 && ` (${filteredVideos.length})`}
-            </button>
-          </div>
+          <p className="text-white/80 text-sm font-medium">
+            {filteredPhotos.length} photo{filteredPhotos.length === 1 ? "" : "s"}
+          </p>
 
           <button
             onClick={() => setUploadOpen(true)}
@@ -153,8 +121,8 @@ export function GalleryClient({ competitions, initialPhotos, initialVideos }: Pr
         </div>
       </div>
 
-      {/* Category filter (photos only) */}
-      {mediaTab === "photos" && activeCategories.size > 1 && (
+      {/* Category filter */}
+      {activeCategories.size > 1 && (
         <div className="px-4 max-w-5xl mx-auto mt-3">
           <div className="flex gap-2 overflow-x-auto scrollbar-hide">
             {Object.entries(CATEGORY_LABELS).map(([key, label]) =>
@@ -178,79 +146,45 @@ export function GalleryClient({ competitions, initialPhotos, initialVideos }: Pr
 
       {/* Content */}
       <div className="px-4 max-w-5xl mx-auto mt-4 pb-12">
-        {mediaTab === "photos" ? (
-          filteredPhotos.length === 0 ? (
-            <div className="text-center py-16">
-              <p className="text-white/50 text-lg">No photos yet</p>
-              <button
-                onClick={() => setUploadOpen(true)}
-                className="mt-3 text-amber-300 hover:text-amber-200 text-sm font-medium"
-              >
-                Be the first to upload one
-              </button>
-            </div>
-          ) : (
-            <div className="columns-2 md:columns-3 gap-3 space-y-3">
-              {filteredPhotos.map((photo, idx) => (
-                <div
-                  key={photo.id}
-                  className="break-inside-avoid cursor-pointer group"
-                  onClick={() => setLightboxIdx(idx)}
-                >
-                  <div className="rounded-xl overflow-hidden bg-white/10">
-                    <img
-                      src={photo.public_url}
-                      alt={photo.caption || "Golf photo"}
-                      className="w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                    {(photo.caption || photo.uploaded_by) && (
-                      <div className="px-3 py-2">
-                        {photo.caption && (
-                          <p className="text-white text-sm">{photo.caption}</p>
-                        )}
-                        {photo.uploaded_by && (
-                          <p className="text-white/50 text-xs mt-0.5">{photo.uploaded_by}</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
+        {filteredPhotos.length === 0 ? (
+          <div className="text-center py-16">
+            <p className="text-white/50 text-lg">No photos yet</p>
+            <button
+              onClick={() => setUploadOpen(true)}
+              className="mt-3 text-amber-300 hover:text-amber-200 text-sm font-medium"
+            >
+              Be the first to upload one
+            </button>
+          </div>
         ) : (
-          filteredVideos.length === 0 ? (
-            <div className="text-center py-16">
-              <p className="text-white/50 text-lg">No videos yet</p>
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {filteredVideos.map((video) => {
-                const embedSrc = toEmbedUrl(video.embed_url);
-                return (
-                  <div key={video.id} className="rounded-xl overflow-hidden bg-white/10">
-                    {embedSrc && (
-                      <div className="aspect-video">
-                        <iframe
-                          src={embedSrc}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      </div>
-                    )}
-                    {(video.title || video.uploaded_by) && (
-                      <div className="px-3 py-2">
-                        {video.title && <p className="text-white text-sm font-medium">{video.title}</p>}
-                        {video.uploaded_by && <p className="text-white/50 text-xs mt-0.5">{video.uploaded_by}</p>}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )
+          <div className="columns-2 md:columns-3 gap-3 space-y-3">
+            {filteredPhotos.map((photo, idx) => (
+              <div
+                key={photo.id}
+                className="break-inside-avoid cursor-pointer group"
+                onClick={() => setLightboxIdx(idx)}
+              >
+                <div className="rounded-xl overflow-hidden bg-white/10">
+                  <img
+                    src={photo.public_url}
+                    alt={photo.caption || "Golf photo"}
+                    className="w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                  {(photo.caption || photo.uploaded_by) && (
+                    <div className="px-3 py-2">
+                      {photo.caption && (
+                        <p className="text-white text-sm">{photo.caption}</p>
+                      )}
+                      {photo.uploaded_by && (
+                        <p className="text-white/50 text-xs mt-0.5">{photo.uploaded_by}</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 

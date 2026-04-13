@@ -75,12 +75,3 @@ export type Photo = {
   category: string;
   created_at: string;
 };
-
-export type Video = {
-  id: string;
-  competition_id: string | null;
-  embed_url: string;
-  title: string | null;
-  uploaded_by: string | null;
-  created_at: string;
-};
