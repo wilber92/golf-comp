@@ -20,11 +20,17 @@ export async function GET(request: NextRequest) {
 // POST — create a new course/venue
 export async function POST(request: NextRequest) {
   const supabase = getSupabase();
-  const { competition_id, name, slope_rating, course_rating } = await request.json();
+  const { competition_id, name, slope_rating, course_rating, par } = await request.json();
 
   const { data, error } = await supabase
     .from("course")
-    .insert({ competition_id, name, slope_rating: slope_rating ?? null, course_rating: course_rating ?? null })
+    .insert({
+      competition_id,
+      name,
+      slope_rating: slope_rating ?? null,
+      course_rating: course_rating ?? null,
+      par: par ?? null,
+    })
     .select()
     .single();
 
@@ -35,11 +41,16 @@ export async function POST(request: NextRequest) {
 // PUT — update an existing course/venue by id
 export async function PUT(request: NextRequest) {
   const supabase = getSupabase();
-  const { id, name, slope_rating, course_rating } = await request.json();
+  const { id, name, slope_rating, course_rating, par } = await request.json();
 
   const { data, error } = await supabase
     .from("course")
-    .update({ name, slope_rating: slope_rating ?? null, course_rating: course_rating ?? null })
+    .update({
+      name,
+      slope_rating: slope_rating ?? null,
+      course_rating: course_rating ?? null,
+      par: par ?? null,
+    })
     .eq("id", id)
     .select()
     .single();

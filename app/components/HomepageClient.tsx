@@ -79,14 +79,19 @@ export function HomepageClient({
     if (p.draw_number != null) playerByDraw.set(p.draw_number, p);
   }
 
-  function slopeForVenue(venueName: string): number | null {
+  function courseForVenue(venueName: string) {
     const lower = venueName.toLowerCase();
-    const match = courses.find(
-      (c) =>
-        c.name.toLowerCase().includes(lower) ||
-        lower.includes(c.name.toLowerCase())
+    return (
+      courses.find(
+        (c) =>
+          c.name.toLowerCase().includes(lower) ||
+          lower.includes(c.name.toLowerCase())
+      ) ?? null
     );
-    return match?.slope_rating ?? null;
+  }
+
+  function slopeForVenue(venueName: string): number | null {
+    return courseForVenue(venueName)?.slope_rating ?? null;
   }
 
   function roundForSession(sessionName: string): Round | undefined {
@@ -314,11 +319,9 @@ export function HomepageClient({
               Pairing Schedule
             </h2>
             <p className="text-xs text-white/45 mb-5">
-              Adjusted HCs shown in brackets — 85% of handicap (pairs) / 95% (singles)
-              {courses.some((c) => c.slope_rating)
-                ? " with slope applied"
-                : " (slope not yet set)"}
-              . * = no slope rating set for that venue.
+              Adjusted HCs shown in brackets — 85% of handicap (pairs) / 95% (singles),
+              with slope and (course rating − par) applied where set.
+              * = slope, course rating, or par missing for that venue.
             </p>
 
             <div className="space-y-8">
@@ -327,9 +330,14 @@ export function HomepageClient({
                 const matchedCourse = matchedRound?.course_id
                   ? courses.find((c) => c.id === matchedRound.course_id)
                   : null;
+                const fallbackCourse = courseForVenue(session.venueName);
                 const slope =
-                  matchedCourse?.slope_rating ?? slopeForVenue(session.venueName);
-                const hasSlope = slope != null;
+                  matchedCourse?.slope_rating ?? fallbackCourse?.slope_rating ?? null;
+                const courseRating =
+                  matchedCourse?.course_rating ?? fallbackCourse?.course_rating ?? null;
+                const par = matchedCourse?.par ?? fallbackCourse?.par ?? null;
+                const hasCompleteHandicapInputs =
+                  slope != null && courseRating != null && par != null;
                 const venueDisplay = matchedCourse?.name ?? session.venueName;
                 const holesDisplay = matchedRound ? holeRangeLabel(matchedRound) : null;
 
@@ -368,9 +376,11 @@ export function HomepageClient({
                   const adjHC = calcAdjustedHandicap(
                     player.handicap,
                     session.format,
-                    slope
+                    slope,
+                    courseRating,
+                    par
                   );
-                  const slopeNote = !hasSlope ? "*" : "";
+                  const slopeNote = !hasCompleteHandicapInputs ? "*" : "";
                   return (
                     <span className="flex items-baseline gap-1.5">
                       <span
@@ -414,7 +424,8 @@ export function HomepageClient({
                         {matchedRound?.tee_time && `${matchedRound.tee_time} · `}
                         {venueDisplay}
                         {holesDisplay && ` · ${holesDisplay}`}
-                        {hasSlope ? ` · Slope ${slope}` : " · slope TBC"}
+                        {slope != null ? ` · Slope ${slope}` : " · slope TBC"}
+                        {courseRating != null && par != null && ` · CR ${courseRating}/Par ${par}`}
                       </span>
                     </div>
 
@@ -535,9 +546,11 @@ export function HomepageClient({
                                     const adjHC = calcAdjustedHandicap(
                                       player.handicap,
                                       "singles",
-                                      slope
+                                      slope,
+                                      courseRating,
+                                      par
                                     );
-                                    const slopeNote = !hasSlope ? "*" : "";
+                                    const slopeNote = !hasCompleteHandicapInputs ? "*" : "";
                                     const isSelected = player.id === selectedPlayerId;
                                     return (
                                       <span

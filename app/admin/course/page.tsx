@@ -29,12 +29,14 @@ export default function CoursePage() {
   const [newName, setNewName] = useState("");
   const [newSlope, setNewSlope] = useState("");
   const [newCourseRating, setNewCourseRating] = useState("");
+  const [newPar, setNewPar] = useState("");
 
   // Edit state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editSlope, setEditSlope] = useState("");
   const [editCourseRating, setEditCourseRating] = useState("");
+  const [editPar, setEditPar] = useState("");
 
   // Holes for the selected venue
   const [holes, setHoles] = useState<HoleRow[]>(emptyHoles());
@@ -93,11 +95,13 @@ export default function CoursePage() {
         name: newName.trim(),
         slope_rating: newSlope ? parseFloat(newSlope) : null,
         course_rating: newCourseRating ? parseFloat(newCourseRating) : null,
+        par: newPar ? parseInt(newPar) : null,
       }),
     });
     setNewName("");
     setNewSlope("");
     setNewCourseRating("");
+    setNewPar("");
     loadVenues();
   }
 
@@ -106,6 +110,7 @@ export default function CoursePage() {
     setEditName(venue.name);
     setEditSlope(venue.slope_rating != null ? venue.slope_rating.toString() : "");
     setEditCourseRating(venue.course_rating != null ? venue.course_rating.toString() : "");
+    setEditPar(venue.par != null ? venue.par.toString() : "");
   }
 
   async function handleSaveVenue(id: string) {
@@ -117,6 +122,7 @@ export default function CoursePage() {
         name: editName.trim(),
         slope_rating: editSlope ? parseFloat(editSlope) : null,
         course_rating: editCourseRating ? parseFloat(editCourseRating) : null,
+        par: editPar ? parseInt(editPar) : null,
       }),
     });
     setEditingId(null);
@@ -209,6 +215,19 @@ export default function CoursePage() {
                 step="0.1"
               />
             </div>
+            <div className="flex-1">
+              <label className="block text-xs text-gray-500 mb-1">Par</label>
+              <input
+                type="number"
+                value={newPar}
+                onChange={(e) => setNewPar(e.target.value)}
+                placeholder="e.g. 72"
+                className="w-full px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
+                step="1"
+                min="60"
+                max="80"
+              />
+            </div>
           </div>
           <button
             type="submit"
@@ -263,6 +282,18 @@ export default function CoursePage() {
                       step="0.1"
                     />
                   </div>
+                  <div className="flex-1">
+                    <label className="block text-xs text-gray-500 mb-1">Par</label>
+                    <input
+                      type="number"
+                      value={editPar}
+                      onChange={(e) => setEditPar(e.target.value)}
+                      className="w-full px-3 py-3 border border-gray-300 rounded-lg text-gray-900"
+                      step="1"
+                      min="60"
+                      max="80"
+                    />
+                  </div>
                 </div>
                 <div className="flex gap-2 pt-1">
                   <button
@@ -288,6 +319,7 @@ export default function CoursePage() {
                     <div className="text-sm text-gray-500 mt-0.5">
                       {venue.slope_rating != null ? `Slope ${venue.slope_rating}` : "No slope set"}
                       {venue.course_rating != null && ` · CR ${venue.course_rating}`}
+                      {venue.par != null && ` · Par ${venue.par}`}
                     </div>
                   </div>
                 </div>

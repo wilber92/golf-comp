@@ -12,6 +12,7 @@ export type Course = {
   name: string;
   slope_rating: number | null;
   course_rating: number | null;
+  par: number | null;
 };
 
 export type Hole = {
